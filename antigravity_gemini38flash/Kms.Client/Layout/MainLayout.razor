@@ -1,0 +1,137 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject AuthStateService AuthState
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<MudLayout>
+    @if (IsLoginPage)
+    {
+        @Body
+    }
+    else
+    {
+        <MudAppBar Elevation="2" Color="Color.Primary" Dense="false">
+            <MudIcon Icon="@Icons.Material.Filled.AutoStories" Size="Size.Large" Class="mr-3" />
+            <MudLink Href="/" Underline="Underline.None" Color="Color.Inherit">
+                <MudText Typo="Typo.h6" Class="font-weight-bold mr-6" Style="letter-spacing: 0.5px;">KMS 지식관리</MudText>
+            </MudLink>
+
+            <MudDivider Vertical="true" FlexItem="true" Class="mx-2 my-3" Style="opacity: 0.3;" />
+
+            <!-- 상단 풀다운 메뉴 (Top Pull-down Menus) -->
+            <MudMenu Label="공통코드 관리"
+                     EndIcon="@Icons.Material.Filled.ArrowDropDown"
+                     Color="Color.Inherit"
+                     Variant="Variant.Text"
+                     Class="mx-1 font-weight-bold"
+                     Dense="true"
+                     AnchorOrigin="Origin.BottomLeft"
+                     TransformOrigin="Origin.TopLeft">
+                <MudMenuItem Href="/common-codes" Icon="@Icons.Material.Filled.Tune">공통 코드 관리 (CRUD)</MudMenuItem>
+            </MudMenu>
+
+            <MudMenu Label="지식 탐색"
+                     EndIcon="@Icons.Material.Filled.ArrowDropDown"
+                     Color="Color.Inherit"
+                     Variant="Variant.Text"
+                     Class="mx-1 font-weight-bold"
+                     Dense="true"
+                     AnchorOrigin="Origin.BottomLeft"
+                     TransformOrigin="Origin.TopLeft">
+                <MudMenuItem Href="/kms/documents" Icon="@Icons.Material.Filled.Article">지식 문서 목록</MudMenuItem>
+            </MudMenu>
+
+            <MudMenu Label="시스템 정보"
+                     EndIcon="@Icons.Material.Filled.ArrowDropDown"
+                     Color="Color.Inherit"
+                     Variant="Variant.Text"
+                     Class="mx-1 font-weight-bold"
+                     Dense="true"
+                     AnchorOrigin="Origin.BottomLeft"
+                     TransformOrigin="Origin.TopLeft">
+                <MudMenuItem Href="/about" Icon="@Icons.Material.Filled.Info">시스템 안내 및 아키텍처</MudMenuItem>
+            </MudMenu>
+
+            <MudSpacer />
+
+            <!-- 우측 영역: 사용자 프로필 & 로그아웃 -->
+            @if (AuthState.IsLoggedIn && AuthState.CurrentUser != null)
+            {
+                <MudChip T="string" Color="Color.Surface" Variant="Variant.Filled" Class="mr-3 text-dark py-1 px-3" Style="background-color: rgba(255,255,255,0.18); color: white;">
+                    <MudAvatar Color="Color.Secondary" Size="Size.Small" Class="mr-2">
+                        @AuthState.CurrentUser.UserName.Substring(0, 1)
+                    </MudAvatar>
+                    <span style="font-weight: 500;">@AuthState.CurrentUser.UserName</span>
+                    <span style="font-size: 0.82em; opacity: 0.85; margin-left: 6px;">(@AuthState.CurrentUser.DeptName / @AuthState.CurrentUser.Position)</span>
+                </MudChip>
+
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Inherit"
+                           Size="Size.Small"
+                           StartIcon="@Icons.Material.Filled.Logout"
+                           OnClick="HandleLogout"
+                           Class="ml-2 px-3 py-1"
+                           Style="border-color: rgba(255,255,255,0.5);">
+                    로그아웃
+                </MudButton>
+            }
+            else
+            {
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Secondary"
+                           Size="Size.Small"
+                           StartIcon="@Icons.Material.Filled.Login"
+                           Href="/login"
+                           Class="px-4 py-1">
+                    로그인
+                </MudButton>
+            }
+        </MudAppBar>
+
+        <MudMainContent Class="pa-6" Style="background-color: #F8F9FA; min-height: 100vh;">
+            @Body
+        </MudMainContent>
+    }
+</MudLayout>
+
+@code {
+    private bool IsLoginPage => Navigation.Uri.EndsWith("/login", StringComparison.OrdinalIgnoreCase);
+
+    protected override async Task OnInitializedAsync()
+    {
+        AuthState.OnChange += StateHasChanged;
+
+        if (!AuthState.IsInitialized)
+        {
+            await AuthState.InitializeAsync();
+        }
+
+        CheckAuthentication();
+    }
+
+    protected override void OnParametersSet()
+    {
+        CheckAuthentication();
+    }
+
+    private void CheckAuthentication()
+    {
+        if (AuthState.IsInitialized && !AuthState.IsLoggedIn && !IsLoginPage)
+        {
+            Navigation.NavigateTo("/login");
+        }
+    }
+
+    private async Task HandleLogout()
+    {
+        await AuthState.LogoutAsync();
+        Snackbar.Add("안전하게 로그아웃되었습니다.", Severity.Info);
+        Navigation.NavigateTo("/login");
+    }
+
+    public void Dispose()
+    {
+        AuthState.OnChange -= StateHasChanged;
+    }
+}

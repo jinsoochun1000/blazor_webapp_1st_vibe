@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="KmsSystem.Client/KmsSystem.Client.csproj" />
+  <Project Path="KmsSystem.Server/KmsSystem.Server.csproj" />
+  <Project Path="KmsSystem.Shared/KmsSystem.Shared.csproj" />
+</Solution>

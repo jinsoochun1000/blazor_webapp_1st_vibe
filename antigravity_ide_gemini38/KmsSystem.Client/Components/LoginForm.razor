@@ -1,0 +1,120 @@
+@inject IAuthClientService AuthService
+@inject ISnackbar Snackbar
+@inject NavigationManager NavManager
+
+<MudCard Elevation="8" Class="rounded-xl px-8 py-10" Style="max-width: 480px; width: 100%; backdrop-filter: blur(12px); background: rgba(30, 41, 59, 0.95); border: 1px solid rgba(255, 255, 255, 0.1);">
+    <MudCardHeader Class="flex-column align-center pb-4">
+        <MudAvatar Size="Size.Large" Color="Color.Primary" Class="mb-3 shadow-lg" Style="width: 64px; height: 64px;">
+            <MudIcon Icon="@Icons.Material.Filled.MenuBook" Size="Size.Large" />
+        </MudAvatar>
+        <MudText Typo="Typo.h5" Class="fw-bold text-center text-white">KMS 지식관리 시스템</MudText>
+        <MudText Typo="Typo.body2" Class="text-center text-slate-400 mt-1" Style="color: #94a3b8;">
+            엔터프라이즈 지식 자산 통합 플랫폼
+        </MudText>
+    </MudCardHeader>
+
+    <MudCardContent Class="pt-2">
+        @if (!string.IsNullOrEmpty(_errorMessage))
+        {
+            <MudAlert Severity="Severity.Error" Variant="Variant.Filled" Dense="true" Class="mb-4 rounded-lg" ShowCloseIcon="true" CloseIconClicked="() => _errorMessage = null">
+                @_errorMessage
+            </MudAlert>
+        }
+
+        <EditForm Model="@_loginModel" OnValidSubmit="HandleLogin">
+            <DataAnnotationsValidator />
+
+            <MudTextField @bind-Value="_loginModel.UserId"
+                          Label="아이디 (사번)"
+                          Variant="Variant.Outlined"
+                          Adornment="Adornment.Start"
+                          AdornmentIcon="@Icons.Material.Filled.Person"
+                          AdornmentColor="Color.Primary"
+                          For="@(() => _loginModel.UserId)"
+                          Class="mb-4 text-white"
+                          FullWidth="true"
+                          Disabled="@_isLoading"
+                          AutoFocus="true" />
+
+            <MudTextField @bind-Value="_loginModel.Password"
+                          Label="비밀번호"
+                          Variant="Variant.Outlined"
+                          InputType="@(_showPassword ? InputType.Text : InputType.Password)"
+                          Adornment="Adornment.End"
+                          AdornmentIcon="@(_showPassword ? Icons.Material.Filled.Visibility : Icons.Material.Filled.VisibilityOff)"
+                          OnAdornmentClick="() => _showPassword = !_showPassword"
+                          AdornmentAriaLabel="비밀번호 표시"
+                          For="@(() => _loginModel.Password)"
+                          Class="mb-6 text-white"
+                          FullWidth="true"
+                          Disabled="@_isLoading" />
+
+            <MudButton ButtonType="ButtonType.Submit"
+                       Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       Size="Size.Large"
+                       FullWidth="true"
+                       Disabled="@_isLoading"
+                       Class="py-3 rounded-lg fw-bold shadow-md"
+                       Style="background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);">
+                @if (_isLoading)
+                {
+                    <MudProgressCircular Class="ms-n1 me-2" Size="Size.Small" Indeterminate="true" />
+                    <span>로그인 인증 중...</span>
+                }
+                else
+                {
+                    <MudIcon Icon="@Icons.Material.Filled.Login" Class="me-2" />
+                    <span>로그인</span>
+                }
+            </MudButton>
+        </EditForm>
+
+    </MudCardContent>
+</MudCard>
+
+@code {
+    [Parameter]
+    public EventCallback OnLoginSuccess { get; set; }
+
+    private LoginRequestDto _loginModel = new();
+    private bool _isLoading = false;
+    private bool _showPassword = false;
+    private string? _errorMessage;
+
+    private async Task HandleLogin()
+    {
+        if (string.IsNullOrWhiteSpace(_loginModel.UserId) || string.IsNullOrWhiteSpace(_loginModel.Password))
+        {
+            _errorMessage = "아이디와 비밀번호를 모두 입력해 주세요.";
+            return;
+        }
+
+        _isLoading = true;
+        _errorMessage = null;
+
+        try
+        {
+            var res = await AuthService.LoginAsync(_loginModel.UserId, _loginModel.Password);
+            if (res.IsSuccess)
+            {
+                Snackbar.Add($"{res.User?.UserNm}님 환영합니다!", Severity.Success);
+                await OnLoginSuccess.InvokeAsync();
+            }
+            else
+            {
+                _errorMessage = res.Message;
+                Snackbar.Add(res.Message, Severity.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = $"로그인 처리 실패: {ex.Message}";
+            Snackbar.Add(_errorMessage, Severity.Error);
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+}

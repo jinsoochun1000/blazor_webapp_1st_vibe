@@ -1,0 +1,161 @@
+@inject CommonCodeClientService CodeService
+@inject ISnackbar Snackbar
+
+<MudDialog>
+    <TitleContent>
+        <div class="d-flex align-center">
+            <MudIcon Icon="@(IsEdit ? Icons.Material.Filled.Edit : Icons.Material.Filled.AddCircle)" Color="Color.Primary" Class="mr-2" />
+            <MudText Typo="Typo.h6">@(IsEdit ? "공통 그룹 코드 수정" : "신규 그룹 코드 등록")</MudText>
+        </div>
+    </TitleContent>
+    <DialogContent>
+        <EditForm Model="@Model" OnValidSubmit="Save">
+            <DataAnnotationsValidator />
+
+            <MudTextField @bind-Value="Model.GrpCd"
+                          Label="그룹 코드 (GRP_CD)"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense"
+                          Class="mb-3"
+                          Disabled="@IsEdit"
+                          Required="true"
+                          HelperText="@(IsEdit ? "그룹 코드는 변경할 수 없습니다." : "영문 대문자 및 언더스코어(_) 권장 (예: DOC_STATUS)")" />
+
+            <MudTextField @bind-Value="Model.GrpNm"
+                          Label="그룹 명 (GRP_NM)"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense"
+                          Class="mb-3"
+                          Required="true"
+                          HelperText="그룹 코드의 한글명을 입력하세요 (예: 문서 상태)" />
+
+            <MudTextField @bind-Value="Model.GrpDesc"
+                          Label="그룹 설명 (GRP_DESC)"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense"
+                          Lines="2"
+                          Class="mb-3" />
+
+            <MudSwitch @bind-Value="IsActive"
+                       Color="Color.Success"
+                       Label="@(IsActive ? "사용 (Y)" : "미사용 (N)")" />
+        </EditForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">취소</MudButton>
+        <MudButton Color="Color.Primary"
+                   Variant="Variant.Filled"
+                   OnClick="Save"
+                   Disabled="@_saving">
+            @if (_saving)
+            {
+                <MudProgressCircular Class="ms-n1 mr-1" Size="Size.Small" Indeterminate="true" />
+                <span>저장 중...</span>
+            }
+            else
+            {
+                <span>저장</span>
+            }
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public CommonGroupDto? GroupData { get; set; }
+
+    public bool IsEdit => GroupData != null && !string.IsNullOrEmpty(GroupData.GrpCd);
+
+    public CreateCommonGroupDto Model { get; set; } = new();
+
+    private bool IsActive
+    {
+        get => Model.UseYn == "Y";
+        set => Model.UseYn = value ? "Y" : "N";
+    }
+
+    private bool _saving = false;
+
+    protected override void OnInitialized()
+    {
+        if (GroupData != null)
+        {
+            Model = new CreateCommonGroupDto
+            {
+                GrpCd = GroupData.GrpCd,
+                GrpNm = GroupData.GrpNm,
+                GrpDesc = GroupData.GrpDesc,
+                UseYn = GroupData.UseYn ?? "Y"
+            };
+        }
+        else
+        {
+            Model = new CreateCommonGroupDto
+            {
+                UseYn = "Y"
+            };
+        }
+    }
+
+    private async Task Save()
+    {
+        if (string.IsNullOrWhiteSpace(Model.GrpCd) || string.IsNullOrWhiteSpace(Model.GrpNm))
+        {
+            Snackbar.Add("그룹 코드와 그룹 명은 필수 입력 항목입니다.", Severity.Warning);
+            return;
+        }
+
+        _saving = true;
+
+        try
+        {
+            if (IsEdit)
+            {
+                var updateDto = new UpdateCommonGroupDto
+                {
+                    GrpNm = Model.GrpNm,
+                    GrpDesc = Model.GrpDesc,
+                    UseYn = Model.UseYn
+                };
+
+                var res = await CodeService.UpdateGroupAsync(Model.GrpCd, updateDto);
+                if (res != null && res.Success)
+                {
+                    Snackbar.Add("그룹 코드가 성공적으로 수정되었습니다.", Severity.Success);
+                    MudDialog.Close(DialogResult.Ok(true));
+                }
+                else
+                {
+                    Snackbar.Add(res?.Message ?? "수정에 실패했습니다.", Severity.Error);
+                }
+            }
+            else
+            {
+                Model.GrpCd = Model.GrpCd.Trim().ToUpperInvariant();
+                var res = await CodeService.CreateGroupAsync(Model);
+                if (res != null && res.Success)
+                {
+                    Snackbar.Add("신규 그룹 코드가 등록되었습니다.", Severity.Success);
+                    MudDialog.Close(DialogResult.Ok(true));
+                }
+                else
+                {
+                    Snackbar.Add(res?.Message ?? "등록에 실패했습니다.", Severity.Error);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"처리 중 오류 발생: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+}

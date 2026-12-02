@@ -1,0 +1,609 @@
+@page "/common-codes"
+@inject ICommonCodeClientService CodeService
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject IAuthClientService AuthService
+
+<PageTitle>공통코드 관리 | KMS 지식관리 시스템</PageTitle>
+
+<!-- 상단 헤더 및 안내 네비게이션 -->
+<div class="d-flex justify-space-between align-center mb-4 flex-wrap gap-2">
+    <div>
+        <MudBreadcrumbs Items="_breadcrumbs" Class="pa-0 mb-1" />
+        <MudText Typo="Typo.h5" Class="fw-bold d-flex align-center gap-2">
+            <MudIcon Icon="@Icons.Material.Filled.ListAlt" Color="Color.Primary" Size="Size.Medium" />
+            공통코드 관리
+        </MudText>
+        <MudText Typo="Typo.body2" Color="Color.Secondary">
+            시스템 전반의 지식 분류, 문서 유형, 사용자 권한 등 공통 코드를 계층별로 관리합니다.
+        </MudText>
+    </div>
+    <div class="d-flex gap-2">
+        <MudButton Variant="Variant.Outlined"
+                   Color="Color.Default"
+                   StartIcon="@Icons.Material.Filled.Refresh"
+                   OnClick="RefreshAll"
+                   Disabled="@_loadingGroups">
+            새로고침
+        </MudButton>
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.Add"
+                   OnClick="OpenCreateGroupDialog">
+            신규 그룹 등록
+        </MudButton>
+    </div>
+</div>
+
+<!-- 2분할 마스터-디테일 레이아웃: 좌측 그룹 코드, 우측 상세 코드 -->
+<MudGrid Spacing="3">
+    <!-- 좌측: 공통 코드 그룹 테이블 -->
+    <MudItem xs="12" md="5">
+        <MudCard Elevation="3" Class="rounded-lg h-100">
+            <MudCardHeader Class="pb-2">
+                <CardHeaderContent>
+                    <div class="d-flex justify-space-between align-center">
+                        <MudText Typo="Typo.h6" Class="fw-bold d-flex align-center gap-2">
+                            <MudIcon Icon="@Icons.Material.Filled.FolderOpen" Color="Color.Primary" Size="Size.Small" />
+                            코드 그룹 목록
+                            <MudChip T="string" Color="Color.Primary" Size="Size.Small" Variant="Variant.Filled">
+                                @_groups.Count
+                            </MudChip>
+                        </MudText>
+                    </div>
+                </CardHeaderContent>
+            </MudCardHeader>
+
+            <MudCardContent Class="pt-0">
+                <!-- 그룹 검색창 -->
+                <MudTextField @bind-Value="_groupSearchKeyword"
+                              Placeholder="그룹 코드 또는 그룹명 검색..."
+                              Adornment="Adornment.Start"
+                              AdornmentIcon="@Icons.Material.Filled.Search"
+                              Immediate="true"
+                              OnKeyUp="FilterGroups"
+                              Clearable="true"
+                              OnClearButtonClick="ClearGroupSearch"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
+                              Class="mb-3" />
+
+                <!-- 그룹 목록 테이블 -->
+                <MudTable T="CommonGroupDto"
+                          Items="@_filteredGroups"
+                          Dense="true"
+                          Hover="true"
+                          Striped="true"
+                          Loading="@_loadingGroups"
+                          LoadingProgressColor="Color.Primary"
+                          SelectedItem="@_selectedGroup"
+                          SelectedItemChanged="@(async (CommonGroupDto g) => await OnGroupSelected(g))"
+                          RowClassFunc="@((item, idx) => item.GrpCd == _selectedGroup?.GrpCd ? "selected-row" : "")"
+                          Class="elevation-0">
+                    <HeaderContent>
+                        <MudTh>그룹 코드</MudTh>
+                        <MudTh>그룹명</MudTh>
+                        <MudTh Style="text-align: center;">건수</MudTh>
+                        <MudTh Style="text-align: center;">사용</MudTh>
+                        <MudTh Style="text-align: center;">관리</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd DataLabel="그룹 코드" Class="fw-bold cursor-pointer">
+                            <div class="d-flex align-center gap-1">
+                                @if (context.GrpCd == _selectedGroup?.GrpCd)
+                                {
+                                    <MudIcon Icon="@Icons.Material.Filled.ArrowRight" Color="Color.Primary" Size="Size.Small" />
+                                }
+                                <span class="@(context.GrpCd == _selectedGroup?.GrpCd ? "text-primary fw-bold" : "")">
+                                    @context.GrpCd
+                                </span>
+                            </div>
+                        </MudTd>
+                        <MudTd DataLabel="그룹명" Class="cursor-pointer">
+                            @context.GrpNm
+                        </MudTd>
+                        <MudTd DataLabel="건수" Style="text-align: center;" Class="cursor-pointer">
+                            <MudBadge Content="@context.DetailCount" Color="Color.Default" Overlap="false" Class="mx-2" />
+                        </MudTd>
+                        <MudTd DataLabel="사용" Style="text-align: center;">
+                            @if (context.UseYn == "Y")
+                            {
+                                <MudChip T="string" Color="Color.Success" Size="Size.Small" Variant="Variant.Text">사용</MudChip>
+                            }
+                            else
+                            {
+                                <MudChip T="string" Color="Color.Error" Size="Size.Small" Variant="Variant.Text">미사용</MudChip>
+                            }
+                        </MudTd>
+                        <MudTd Style="text-align: center;" Class="pa-1">
+                            <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                           Color="Color.Default"
+                                           Size="Size.Small"
+                                           OnClick="@(() => OpenEditGroupDialog(context))"
+                                           aria-label="수정" />
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                           Color="Color.Error"
+                                           Size="Size.Small"
+                                           OnClick="@(() => ConfirmDeleteGroup(context))"
+                                           aria-label="삭제" />
+                        </MudTd>
+                    </RowTemplate>
+                    <NoRecordsContent>
+                        <MudText Align="Align.Center" Class="py-6 text-muted">
+                            @if (_loadingGroups)
+                            {
+                                <span>그룹 코드 목록 로딩 중...</span>
+                            }
+                            else
+                            {
+                                <span>등록된 코드 그룹이 없습니다.</span>
+                            }
+                        </MudText>
+                    </NoRecordsContent>
+                </MudTable>
+            </MudCardContent>
+        </MudCard>
+    </MudItem>
+
+    <!-- 우측: 선택된 그룹의 상세 코드 테이블 -->
+    <MudItem xs="12" md="7">
+        <MudCard Elevation="3" Class="rounded-lg h-100">
+            <MudCardHeader Class="pb-2">
+                <CardHeaderContent>
+                    <div class="d-flex justify-space-between align-center flex-wrap gap-2">
+                        <div class="d-flex align-center gap-2">
+                            <MudIcon Icon="@Icons.Material.Filled.FormatListBulleted" Color="Color.Secondary" Size="Size.Small" />
+                            <MudText Typo="Typo.h6" Class="fw-bold">
+                                상세 코드 목록
+                            </MudText>
+                            @if (_selectedGroup != null)
+                            {
+                                <MudChip T="string" Color="Color.Secondary" Size="Size.Small" Variant="Variant.Filled">
+                                    @_selectedGroup.GrpCd (@_selectedGroup.GrpNm)
+                                </MudChip>
+                            }
+                        </div>
+
+                        <MudButton Variant="Variant.Filled"
+                                   Color="Color.Secondary"
+                                   Size="Size.Small"
+                                   StartIcon="@Icons.Material.Filled.Add"
+                                   OnClick="OpenCreateCodeDialog"
+                                   Disabled="@(_selectedGroup == null)">
+                            상세 코드 등록
+                        </MudButton>
+                    </div>
+                </CardHeaderContent>
+            </MudCardHeader>
+
+            <MudCardContent Class="pt-0">
+                @if (_selectedGroup == null)
+                {
+                    <div class="d-flex flex-column align-center justify-center py-16 text-center text-muted">
+                        <MudIcon Icon="@Icons.Material.Filled.TouchApp" Size="Size.Large" Class="mb-2" Color="Color.Default" />
+                        <MudText Typo="Typo.body1">좌측에서 공통 코드 그룹을 선택해 주세요.</MudText>
+                        <MudText Typo="Typo.caption">그룹에 포함된 상세 코드 목록과 세부 속성이 표시됩니다.</MudText>
+                    </div>
+                }
+                else
+                {
+                    <!-- 상세 코드 검색창 -->
+                    <MudTextField @bind-Value="_codeSearchKeyword"
+                                  Placeholder="상세 코드 또는 코드명 검색..."
+                                  Adornment="Adornment.Start"
+                                  AdornmentIcon="@Icons.Material.Filled.Search"
+                                  Immediate="true"
+                                  OnKeyUp="FilterCodes"
+                                  Clearable="true"
+                                  OnClearButtonClick="ClearCodeSearch"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense"
+                                  Class="mb-3" />
+
+                    <!-- 상세 코드 테이블 -->
+                    <MudTable Items="@_filteredCodes"
+                              Dense="true"
+                              Hover="true"
+                              Striped="true"
+                              Loading="@_loadingCodes"
+                              LoadingProgressColor="Color.Secondary"
+                              Class="elevation-0">
+                        <HeaderContent>
+                            <MudTh>코드 ID</MudTh>
+                            <MudTh>코드명 (한글)</MudTh>
+                            <MudTh>영문명</MudTh>
+                            <MudTh>속성 1</MudTh>
+                            <MudTh Style="text-align: center;">순서</MudTh>
+                            <MudTh Style="text-align: center;">사용</MudTh>
+                            <MudTh Style="text-align: center;">관리</MudTh>
+                        </HeaderContent>
+                        <RowTemplate>
+                            <MudTd DataLabel="코드 ID" Class="fw-bold font-monospace">
+                                @context.CdId
+                            </MudTd>
+                            <MudTd DataLabel="코드명">
+                                @context.CdNm
+                            </MudTd>
+                            <MudTd DataLabel="영문명">
+                                <span class="text-muted">@(context.CdEngNm ?? "-")</span>
+                            </MudTd>
+                            <MudTd DataLabel="속성 1">
+                                @if (!string.IsNullOrEmpty(context.Attr1))
+                                {
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Style="font-size: 0.72rem;">
+                                        @context.Attr1
+                                    </MudChip>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">-</span>
+                                }
+                            </MudTd>
+                            <MudTd DataLabel="순서" Style="text-align: center;">
+                                @context.DispOrd
+                            </MudTd>
+                            <MudTd DataLabel="사용" Style="text-align: center;">
+                                @if (context.UseYn == "Y")
+                                {
+                                    <MudChip T="string" Color="Color.Success" Size="Size.Small" Variant="Variant.Text">사용</MudChip>
+                                }
+                                else
+                                {
+                                    <MudChip T="string" Color="Color.Error" Size="Size.Small" Variant="Variant.Text">미사용</MudChip>
+                                }
+                            </MudTd>
+                            <MudTd Style="text-align: center;" Class="pa-1">
+                                <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                               Color="Color.Default"
+                                               Size="Size.Small"
+                                               OnClick="@(() => OpenEditCodeDialog(context))"
+                                               aria-label="수정" />
+                                <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                               Color="Color.Error"
+                                               Size="Size.Small"
+                                               OnClick="@(() => ConfirmDeleteCode(context))"
+                                               aria-label="삭제" />
+                            </MudTd>
+                        </RowTemplate>
+                        <NoRecordsContent>
+                            <MudText Align="Align.Center" Class="py-6 text-muted">
+                                @if (_loadingCodes)
+                                {
+                                    <span>상세 코드 목록 로딩 중...</span>
+                                }
+                                else
+                                {
+                                    <span>선택된 그룹에 등록된 상세 코드가 없습니다.</span>
+                                }
+                            </MudText>
+                        </NoRecordsContent>
+                    </MudTable>
+                }
+            </MudCardContent>
+        </MudCard>
+    </MudItem>
+</MudGrid>
+
+<style>
+    .selected-row {
+        background-color: rgba(79, 70, 229, 0.12) !important;
+        border-left: 4px solid var(--mud-palette-primary) !important;
+    }
+</style>
+
+@code {
+    private List<BreadcrumbItem> _breadcrumbs = new()
+    {
+        new BreadcrumbItem("홈", href: "/"),
+        new BreadcrumbItem("시스템 관리", href: null, disabled: true),
+        new BreadcrumbItem("공통코드 관리", href: null, disabled: true)
+    };
+
+    private List<CommonGroupDto> _groups = new();
+    private List<CommonGroupDto> _filteredGroups = new();
+    private CommonGroupDto? _selectedGroup;
+
+    private List<CommonCodeDto> _codes = new();
+    private List<CommonCodeDto> _filteredCodes = new();
+
+    private string _groupSearchKeyword = string.Empty;
+    private string _codeSearchKeyword = string.Empty;
+
+    private bool _loadingGroups = false;
+    private bool _loadingCodes = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadGroupsAsync();
+    }
+
+    private async Task RefreshAll()
+    {
+        var prevGrpCd = _selectedGroup?.GrpCd;
+        await LoadGroupsAsync();
+
+        if (!string.IsNullOrEmpty(prevGrpCd))
+        {
+            var reselect = _groups.FirstOrDefault(g => g.GrpCd == prevGrpCd);
+            if (reselect != null)
+            {
+                await OnGroupSelected(reselect);
+            }
+        }
+    }
+
+    private async Task LoadGroupsAsync()
+    {
+        _loadingGroups = true;
+        try
+        {
+            _groups = await CodeService.GetGroupsAsync();
+            FilterGroups();
+
+            // 첫 진입 시 첫 번째 그룹 자동 선택
+            if (_selectedGroup == null && _filteredGroups.Count > 0)
+            {
+                await OnGroupSelected(_filteredGroups[0]);
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"코드 그룹 목록 조회 오류: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _loadingGroups = false;
+        }
+    }
+
+    private void FilterGroups()
+    {
+        if (string.IsNullOrWhiteSpace(_groupSearchKeyword))
+        {
+            _filteredGroups = _groups.ToList();
+        }
+        else
+        {
+            var kw = _groupSearchKeyword.Trim().ToUpper();
+            _filteredGroups = _groups
+                .Where(g => g.GrpCd.ToUpper().Contains(kw) || g.GrpNm.ToUpper().Contains(kw))
+                .ToList();
+        }
+    }
+
+    private void ClearGroupSearch()
+    {
+        _groupSearchKeyword = string.Empty;
+        FilterGroups();
+    }
+
+    private async Task OnGroupSelected(CommonGroupDto group)
+    {
+        _selectedGroup = group;
+        _codeSearchKeyword = string.Empty;
+        await LoadCodesAsync();
+    }
+
+    private async Task LoadCodesAsync()
+    {
+        if (_selectedGroup == null) return;
+
+        _loadingCodes = true;
+        try
+        {
+            _codes = await CodeService.GetCodesAsync(_selectedGroup.GrpCd);
+            FilterCodes();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"상세 코드 목록 조회 오류: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _loadingCodes = false;
+        }
+    }
+
+    private void FilterCodes()
+    {
+        if (string.IsNullOrWhiteSpace(_codeSearchKeyword))
+        {
+            _filteredCodes = _codes.ToList();
+        }
+        else
+        {
+            var kw = _codeSearchKeyword.Trim().ToUpper();
+            _filteredCodes = _codes
+                .Where(c => c.CdId.ToUpper().Contains(kw) || c.CdNm.ToUpper().Contains(kw))
+                .ToList();
+        }
+    }
+
+    private void ClearCodeSearch()
+    {
+        _codeSearchKeyword = string.Empty;
+        FilterCodes();
+    }
+
+    #region 그룹 CRUD 액션
+
+    private async Task OpenCreateGroupDialog()
+    {
+        var parameters = new DialogParameters<GroupEditDialog>
+        {
+            { x => x.IsEdit, false },
+            { x => x.Model, new CommonGroupSaveDto { UseYn = "Y", DispOrd = (_groups.Count + 1) * 10 } }
+        };
+
+        var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small, FullWidth = true };
+        var dialog = await DialogService.ShowAsync<GroupEditDialog>("공통 코드 그룹 신규 등록", parameters, options);
+        var result = await dialog.Result;
+
+        if (result != null && !result.Canceled && result.Data is CommonGroupDto created)
+        {
+            await LoadGroupsAsync();
+            var target = _groups.FirstOrDefault(g => g.GrpCd == created.GrpCd);
+            if (target != null)
+            {
+                await OnGroupSelected(target);
+            }
+        }
+    }
+
+    private async Task OpenEditGroupDialog(CommonGroupDto group)
+    {
+        var saveModel = new CommonGroupSaveDto
+        {
+            GrpCd = group.GrpCd,
+            GrpNm = group.GrpNm,
+            GrpDesc = group.GrpDesc,
+            DispOrd = group.DispOrd,
+            UseYn = group.UseYn
+        };
+
+        var parameters = new DialogParameters<GroupEditDialog>
+        {
+            { x => x.IsEdit, true },
+            { x => x.Model, saveModel }
+        };
+
+        var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small, FullWidth = true };
+        var dialog = await DialogService.ShowAsync<GroupEditDialog>("공통 코드 그룹 수정", parameters, options);
+        var result = await dialog.Result;
+
+        if (result != null && !result.Canceled)
+        {
+            await LoadGroupsAsync();
+        }
+    }
+
+    private async Task ConfirmDeleteGroup(CommonGroupDto group)
+    {
+        bool? confirm = await DialogService.ShowMessageBoxAsync(
+            "코드 그룹 삭제 확인",
+            $"정말로 코드 그룹 [{group.GrpCd} - {group.GrpNm}]을(를) 삭제하시겠습니까? 등록된 모든 하위 상세 코드도 함께 삭제됩니다.",
+            yesText: "삭제", cancelText: "취소", options: new DialogOptions { MaxWidth = MaxWidth.ExtraSmall });
+
+        if (confirm == true)
+        {
+            var res = await CodeService.DeleteGroupAsync(group.GrpCd);
+            if (res.Success)
+            {
+                Snackbar.Add("코드 그룹이 삭제되었습니다.", Severity.Success);
+                if (_selectedGroup?.GrpCd == group.GrpCd)
+                {
+                    _selectedGroup = null;
+                    _codes.Clear();
+                    _filteredCodes.Clear();
+                }
+                await LoadGroupsAsync();
+            }
+            else
+            {
+                Snackbar.Add(res.Message, Severity.Error);
+            }
+        }
+    }
+
+    #endregion
+
+    #region 상세 코드 CRUD 액션
+
+    private async Task OpenCreateCodeDialog()
+    {
+        if (_selectedGroup == null) return;
+
+        var saveModel = new CommonCodeSaveDto
+        {
+            GrpCd = _selectedGroup.GrpCd,
+            UseYn = "Y",
+            DispOrd = (_codes.Count + 1) * 10
+        };
+
+        var parameters = new DialogParameters<CodeEditDialog>
+        {
+            { x => x.IsEdit, false },
+            { x => x.GroupName, $"{_selectedGroup.GrpCd} ({_selectedGroup.GrpNm})" },
+            { x => x.Model, saveModel }
+        };
+
+        var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Medium, FullWidth = true };
+        var dialog = await DialogService.ShowAsync<CodeEditDialog>("공통 상세 코드 등록", parameters, options);
+        var result = await dialog.Result;
+
+        if (result != null && !result.Canceled)
+        {
+            await LoadCodesAsync();
+            // 그룹의 카운트 갱신을 위해 그룹 재로딩
+            var currentGrpCd = _selectedGroup.GrpCd;
+            await LoadGroupsAsync();
+            _selectedGroup = _groups.FirstOrDefault(g => g.GrpCd == currentGrpCd);
+        }
+    }
+
+    private async Task OpenEditCodeDialog(CommonCodeDto code)
+    {
+        if (_selectedGroup == null) return;
+
+        var saveModel = new CommonCodeSaveDto
+        {
+            GrpCd = code.GrpCd,
+            CdId = code.CdId,
+            CdNm = code.CdNm,
+            CdEngNm = code.CdEngNm,
+            CdDesc = code.CdDesc,
+            Attr1 = code.Attr1,
+            Attr2 = code.Attr2,
+            Attr3 = code.Attr3,
+            DispOrd = code.DispOrd,
+            UseYn = code.UseYn
+        };
+
+        var parameters = new DialogParameters<CodeEditDialog>
+        {
+            { x => x.IsEdit, true },
+            { x => x.GroupName, $"{_selectedGroup.GrpCd} ({_selectedGroup.GrpNm})" },
+            { x => x.Model, saveModel }
+        };
+
+        var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Medium, FullWidth = true };
+        var dialog = await DialogService.ShowAsync<CodeEditDialog>("공통 상세 코드 수정", parameters, options);
+        var result = await dialog.Result;
+
+        if (result != null && !result.Canceled)
+        {
+            await LoadCodesAsync();
+        }
+    }
+
+    private async Task ConfirmDeleteCode(CommonCodeDto code)
+    {
+        bool? confirm = await DialogService.ShowMessageBoxAsync(
+            "상세 코드 삭제 확인",
+            $"정말로 상세 코드 [{code.CdId} - {code.CdNm}]을(를) 삭제하시겠습니까?",
+            yesText: "삭제", cancelText: "취소", options: new DialogOptions { MaxWidth = MaxWidth.ExtraSmall });
+
+        if (confirm == true)
+        {
+            var res = await CodeService.DeleteCodeAsync(code.GrpCd, code.CdId);
+            if (res.Success)
+            {
+                Snackbar.Add("상세 코드가 삭제되었습니다.", Severity.Success);
+                await LoadCodesAsync();
+
+                if (_selectedGroup != null)
+                {
+                    var currentGrpCd = _selectedGroup.GrpCd;
+                    await LoadGroupsAsync();
+                    _selectedGroup = _groups.FirstOrDefault(g => g.GrpCd == currentGrpCd);
+                }
+            }
+            else
+            {
+                Snackbar.Add(res.Message, Severity.Error);
+            }
+        }
+    }
+
+    #endregion
+}

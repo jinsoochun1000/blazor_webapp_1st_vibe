@@ -1,0 +1,4 @@
+/* MudBlazor 전용 레이아웃 커스텀 스타일 */
+.cursor-pointer {
+    cursor: pointer;
+}

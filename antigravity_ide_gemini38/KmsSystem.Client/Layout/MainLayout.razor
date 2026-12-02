@@ -1,0 +1,187 @@
+@inherits LayoutComponentBase
+@inject IAuthClientService AuthService
+@inject NavigationManager NavManager
+@inject ISnackbar Snackbar
+@implements IDisposable
+
+<MudLayout>
+    <!-- 상단 풀다운 메뉴 바 (좌측 메뉴 없음, 상단에 풀다운 메뉴 배치) -->
+    <MudAppBar Elevation="2" Dense="false" Class="px-4" Style="background: linear-gradient(90deg, #1e1b4b 0%, #0f172a 100%); border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
+        <!-- 1. 시스템 로고 및 명칭 -->
+        <div class="d-flex align-center cursor-pointer me-6" @onclick='() => NavManager.NavigateTo("/")'>
+            <MudAvatar Color="Color.Primary" Variant="Variant.Filled" Size="Size.Medium" Class="me-3 shadow-sm">
+                <MudIcon Icon="@Icons.Material.Filled.MenuBook" />
+            </MudAvatar>
+            <div>
+                <MudText Typo="Typo.h6" Class="fw-bold text-white text-nowrap" Style="letter-spacing: -0.5px; line-height: 1.2;">
+                    KMS 지식관리
+                </MudText>
+                <MudText Typo="Typo.caption" Style="color: #94a3b8; font-size: 0.72rem; letter-spacing: 0.5px;">
+                    Enterprise Knowledge Hub
+                </MudText>
+            </div>
+        </div>
+
+        @if (AuthService.IsAuthenticated)
+        {
+            <!-- 2. 상단 풀다운 메뉴 구성 (Top Pull-down Menus) -->
+            <div class="d-flex align-center gap-1">
+                <!-- (1) 지식 관리 풀다운 메뉴 -->
+                <MudMenu Label="지식 관리"
+                         EndIcon="@Icons.Material.Filled.KeyboardArrowDown"
+                         Color="Color.Inherit"
+                         Variant="Variant.Text"
+                         ActivationEvent="MouseEvent.LeftClick"
+                         AnchorOrigin="Origin.BottomLeft"
+                         TransformOrigin="Origin.TopLeft"
+                         Class="text-white mx-1">
+                    <MudMenuItem Icon="@Icons.Material.Filled.Dashboard" OnClick='() => NavManager.NavigateTo("/")'>대시보드 메인</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.Article" OnClick='() => NavManager.NavigateTo("/documents")'>지식 문서 조회 & 검색</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.PostAdd" OnClick='() => NavManager.NavigateTo("/documents/new")'>새 지식 등록</MudMenuItem>
+                    <MudDivider Class="my-1" />
+                    <MudMenuItem Icon="@Icons.Material.Filled.QuestionAnswer" OnClick='() => NavManager.NavigateTo("/qa")'>지식 Q&A 문답</MudMenuItem>
+                </MudMenu>
+
+                <!-- (2) 분류 체계 풀다운 메뉴 -->
+                <MudMenu Label="분류 체계"
+                         EndIcon="@Icons.Material.Filled.KeyboardArrowDown"
+                         Color="Color.Inherit"
+                         Variant="Variant.Text"
+                         ActivationEvent="MouseEvent.LeftClick"
+                         AnchorOrigin="Origin.BottomLeft"
+                         TransformOrigin="Origin.TopLeft"
+                         Class="text-white mx-1">
+                    <MudMenuItem Icon="@Icons.Material.Filled.AccountTree" OnClick='() => NavManager.NavigateTo("/categories")'>지식 카테고리 트리</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.LocalOffer" OnClick='() => NavManager.NavigateTo("/tags")'>지식 태그 관리</MudMenuItem>
+                </MudMenu>
+
+                <!-- (3) 시스템 관리 풀다운 메뉴 (공통코드 관리 포함) -->
+                <MudMenu Label="시스템 관리"
+                         EndIcon="@Icons.Material.Filled.KeyboardArrowDown"
+                         Color="Color.Inherit"
+                         Variant="Variant.Text"
+                         ActivationEvent="MouseEvent.LeftClick"
+                         AnchorOrigin="Origin.BottomLeft"
+                         TransformOrigin="Origin.TopLeft"
+                         Class="text-white mx-1">
+                    <MudMenuItem Icon="@Icons.Material.Filled.ListAlt"
+                                 IconColor="Color.Primary"
+                                 OnClick='() => NavManager.NavigateTo("/common-codes")'
+                                 Class="fw-bold">
+                        ★ 공통코드 관리 (CRUD)
+                    </MudMenuItem>
+                    <MudDivider Class="my-1" />
+                    <MudMenuItem Icon="@Icons.Material.Filled.CorporateFare" OnClick='() => NavManager.NavigateTo("/departments")'>조직 및 부서 관리</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.People" OnClick='() => NavManager.NavigateTo("/users")'>임직원 계정 관리</MudMenuItem>
+                </MudMenu>
+
+                <!-- (4) 통계/현황 풀다운 메뉴 -->
+                <MudMenu Label="통계 및 분석"
+                         EndIcon="@Icons.Material.Filled.KeyboardArrowDown"
+                         Color="Color.Inherit"
+                         Variant="Variant.Text"
+                         ActivationEvent="MouseEvent.LeftClick"
+                         AnchorOrigin="Origin.BottomLeft"
+                         TransformOrigin="Origin.TopLeft"
+                         Class="text-white mx-1">
+                    <MudMenuItem Icon="@Icons.Material.Filled.BarChart" OnClick='() => NavManager.NavigateTo("/statistics")'>지식 등록 및 활용 현황</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.Leaderboard" OnClick='() => NavManager.NavigateTo("/leaderboard")'>우수 기여자 랭킹</MudMenuItem>
+                </MudMenu>
+            </div>
+        }
+
+        <MudSpacer />
+
+        <!-- 3. 우측 유저 프로필 및 로그아웃 영역 -->
+        @if (AuthService.IsAuthenticated && AuthService.CurrentUser != null)
+        {
+            <div class="d-flex align-center gap-3">
+                <MudChip T="string" Color="Color.Info" Variant="Variant.Text" Size="Size.Small" Class="d-none d-sm-flex">
+                    @AuthService.CurrentUser.DeptNm
+                </MudChip>
+
+                <div class="d-flex align-center">
+                    <MudAvatar Color="Color.Primary" Size="Size.Small" Class="me-2">
+                        @AuthService.CurrentUser.UserNm[0]
+                    </MudAvatar>
+                    <div class="d-none d-md-block text-start me-3">
+                        <MudText Typo="Typo.body2" Class="fw-bold text-white lh-1">
+                            @AuthService.CurrentUser.UserNm
+                        </MudText>
+                        <MudText Typo="Typo.caption" Style="color: #94a3b8; font-size: 0.72rem;">
+                            @(AuthService.CurrentUser.Position ?? "임직원") | @AuthService.CurrentUser.UserId
+                        </MudText>
+                    </div>
+                </div>
+
+                <!-- 로그아웃 버튼 -->
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Error"
+                           Size="Size.Small"
+                           StartIcon="@Icons.Material.Filled.Logout"
+                           OnClick="HandleLogout"
+                           Class="text-nowrap rounded-lg">
+                    로그아웃
+                </MudButton>
+            </div>
+        }
+        else
+        {
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       Size="Size.Small"
+                       StartIcon="@Icons.Material.Filled.Login"
+                       OnClick="ShowLoginModal"
+                       Class="rounded-lg">
+                로그인
+            </MudButton>
+        }
+    </MudAppBar>
+
+    <!-- 좌측 메뉴(Drawer)는 요구사항에 따라 완전히 배치하지 않음 -->
+
+    <!-- 메인 컨텐츠 영역 -->
+    <MudMainContent Class="pa-4 pa-md-6" Style="min-height: calc(100vh - 64px); background-color: var(--mud-palette-background);">
+        @if (AuthService.IsAuthenticated)
+        {
+            @Body
+        }
+        else
+        {
+            <!-- 비로그인 상태일 때 화면 중앙에 로그인 카드 렌더링 -->
+            <div class="d-flex align-center justify-center" style="min-height: 75vh;">
+                <KmsSystem.Client.Components.LoginForm OnLoginSuccess="StateHasChanged" />
+            </div>
+        }
+    </MudMainContent>
+</MudLayout>
+
+@code {
+    protected override void OnInitialized()
+    {
+        AuthService.OnChange += OnAuthStateChanged;
+    }
+
+    private void OnAuthStateChanged()
+    {
+        StateHasChanged();
+    }
+
+    private async Task HandleLogout()
+    {
+        await AuthService.LogoutAsync();
+        Snackbar.Add("안전하게 로그아웃되었습니다.", Severity.Info);
+        NavManager.NavigateTo("/");
+    }
+
+    private void ShowLoginModal()
+    {
+        // 이미 비로그인 상태일 경우 메인에 폼 표시
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        AuthService.OnChange -= OnAuthStateChanged;
+    }
+}

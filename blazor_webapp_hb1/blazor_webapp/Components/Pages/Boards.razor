@@ -1,0 +1,203 @@
+@page "/boards"
+@rendermode InteractiveServer
+@inject BoardListViewModel ViewModel
+
+<PageTitle>게시판 목록 - Blazor Web App</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-4 mb-8">
+    <!-- Header Section -->
+    <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mb-4">
+        <div>
+            <MudBreadcrumbs Items="_breadcrumbs" Class="pa-0 mb-1" />
+            <MudText Typo="Typo.h5" Color="Color.Primary" Class="fw-bold">
+                <MudIcon Icon="@Icons.Material.Filled.Article" Class="mr-2" Size="Size.Medium" />
+                게시판 목록 (TB_BOARD)
+            </MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">
+                오라클 데이터베이스(TB_BOARD)와 연동된 실시간 제목(Title) 전용 조회 목록입니다.
+            </MudText>
+        </div>
+        <MudStack Row="true" Spacing="2">
+            <MudButton Variant="Variant.Outlined" 
+                       Color="Color.Primary" 
+                       StartIcon="@Icons.Material.Filled.Refresh" 
+                       OnClick="ViewModel.LoadBoardsAsync" 
+                       Disabled="@ViewModel.IsLoading">
+                새로고침
+            </MudButton>
+        </MudStack>
+    </MudStack>
+
+    <!-- Search & Filter Card -->
+    <MudCard Elevation="2" Class="mb-4">
+        <MudCardContent>
+            <MudGrid Class="align-center">
+                <MudItem xs="12" sm="8" md="9">
+                    <MudTextField @bind-Value="ViewModel.Filter.SearchTerm" 
+                                  Placeholder="게시글 제목(Title)을 검색하세요..." 
+                                  Adornment="Adornment.Start" 
+                                  AdornmentIcon="@Icons.Material.Filled.Search" 
+                                  IconSize="Size.Medium" 
+                                  Clearable="true" 
+                                  Immediate="true"
+                                  OnKeyUp="@HandleKeyUp" />
+                </MudItem>
+                <MudItem xs="12" sm="4" md="3" Class="d-flex justify-end gap-2">
+                    <MudButton Variant="Variant.Filled" 
+                               Color="Color.Primary" 
+                               StartIcon="@Icons.Material.Filled.Search" 
+                               OnClick="ViewModel.LoadBoardsAsync" 
+                               Disabled="@ViewModel.IsLoading">
+                        조회
+                    </MudButton>
+                    <MudButton Variant="Variant.Outlined" 
+                               Color="Color.Default" 
+                               StartIcon="@Icons.Material.Filled.ClearAll" 
+                               OnClick="ViewModel.ResetFilterAsync" 
+                               Disabled="@ViewModel.IsLoading">
+                        초기화
+                    </MudButton>
+                </MudItem>
+            </MudGrid>
+        </MudCardContent>
+    </MudCard>
+
+    <!-- Boards MudTable (Title Column Only) -->
+    <MudCard Elevation="2">
+        <MudCardHeader Class="pb-0">
+            <CardHeaderContent>
+                <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
+                    <MudText Typo="Typo.h6" Class="fw-semibold">
+                        전체 목록
+                    </MudText>
+                    <MudChip T="string" Color="Color.Primary" Variant="Variant.Filled" Size="Size.Small">
+                        총 @ViewModel.TotalCount 건
+                    </MudChip>
+                </MudStack>
+            </CardHeaderContent>
+        </MudCardHeader>
+        <MudCardContent Class="pt-2">
+            <MudTable Items="@ViewModel.Boards" 
+                      Hover="true" 
+                      Striped="true" 
+                      Bordered="false" 
+                      Loading="@ViewModel.IsLoading" 
+                      LoadingProgressColor="Color.Primary"
+                      Elevation="0">
+                <HeaderContent>
+                    <MudTh>
+                        <MudTableSortLabel SortBy="new Func<BoardDto, object>(x => x.Title)">
+                            제목 (Title)
+                        </MudTableSortLabel>
+                    </MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="제목 (Title)" Class="py-3">
+                        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                            <MudIcon Icon="@Icons.Material.Outlined.Description" Size="Size.Small" Color="Color.Primary" />
+                            <MudLink OnClick="@(() => ViewModel.ViewDetail(context))" 
+                                     Color="Color.Dark" 
+                                     Underline="Underline.Hover" 
+                                     Style="cursor: pointer; font-size: 0.95rem; font-weight: 500;">
+                                @context.Title
+                            </MudLink>
+                        </MudStack>
+                    </MudTd>
+                </RowTemplate>
+                <NoRecordsContent>
+                    <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Class="my-4">
+                        조건에 해당하는 게시글 데이터가 존재하지 않습니다.
+                    </MudAlert>
+                </NoRecordsContent>
+                <PagerContent>
+                    <MudTablePager PageSizeOptions="new int[] { 10, 20, 50, 100 }" 
+                                   RowsPerPageString="페이지당 행 수:" 
+                                   InfoFormat="{first_item}-{last_item} / 전체 {all_items}" />
+                </PagerContent>
+            </MudTable>
+        </MudCardContent>
+    </MudCard>
+</MudContainer>
+
+<!-- Detail Dialog -->
+<MudDialog @bind-Visible="ViewModel.IsDetailDialogOpen" Options="_dialogOptions">
+    <TitleContent>
+        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+            <MudIcon Icon="@Icons.Material.Filled.Article" Color="Color.Primary" />
+            <MudText Typo="Typo.h6">게시글 상세 정보</MudText>
+        </MudStack>
+    </TitleContent>
+    <DialogContent>
+        @if (ViewModel.SelectedBoard is not null)
+        {
+            <MudSimpleTable Dense="true" Hover="true" Bordered="true" Striped="false" Style="overflow-x: auto;">
+                <tbody>
+                    <tr>
+                        <td style="width: 140px; font-weight: 600; background-color: var(--mud-palette-background-grey);">게시글 번호</td>
+                        <td>@ViewModel.SelectedBoard.BoardId</td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: 600; background-color: var(--mud-palette-background-grey);">제목 (Title)</td>
+                        <td style="font-weight: 600; color: var(--mud-palette-primary);">@ViewModel.SelectedBoard.Title</td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: 600; background-color: var(--mud-palette-background-grey);">작성자 ID</td>
+                        <td>@ViewModel.SelectedBoard.WriterId</td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: 600; background-color: var(--mud-palette-background-grey);">카테고리</td>
+                        <td>
+                            <MudChip T="string" Color="Color.Info" Size="Size.Small" Variant="Variant.Filled">
+                                @ViewModel.SelectedBoard.Category
+                            </MudChip>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: 600; background-color: var(--mud-palette-background-grey);">조회수</td>
+                        <td>@ViewModel.SelectedBoard.ViewCount.ToString("N0") 회</td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: 600; background-color: var(--mud-palette-background-grey);">작성일시</td>
+                        <td>@ViewModel.SelectedBoard.CreatedAtFormatted</td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: 600; background-color: var(--mud-palette-background-grey);">내용 (Content)</td>
+                        <td style="white-space: pre-wrap; line-height: 1.6; padding: 12px;">@ViewModel.SelectedBoard.Content</td>
+                    </tr>
+                </tbody>
+            </MudSimpleTable>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="ViewModel.CloseDetailDialog">닫기</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private readonly List<BreadcrumbItem> _breadcrumbs =
+    [
+        new("Home", href: "/"),
+        new("게시판 목록", href: null, disabled: true)
+    ];
+
+    private readonly DialogOptions _dialogOptions = new()
+    {
+        MaxWidth = MaxWidth.Medium,
+        FullWidth = true,
+        CloseButton = true,
+        CloseOnEscapeKey = true
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ViewModel.InitializeAsync();
+    }
+
+    private async Task HandleKeyUp(KeyboardEventArgs e)
+    {
+        if (e.Key is "Enter" or "NumpadEnter")
+        {
+            await ViewModel.LoadBoardsAsync();
+        }
+    }
+}

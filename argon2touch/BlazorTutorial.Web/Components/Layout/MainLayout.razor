@@ -1,0 +1,161 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager Navigation
+
+<MudThemeProvider Theme="_enterpriseTheme" @bind-IsDarkMode="_isDarkMode" />
+<MudPopoverProvider />
+<MudDialogProvider FullWidth="true" MaxWidth="MaxWidth.Medium" CloseButton="true" BackdropClick="false" />
+<MudSnackbarProvider />
+
+<MudLayout>
+    <!-- 상단 일체형 App Bar (좌측 메뉴 제거 및 상단 단일 네비게이션) -->
+    <MudAppBar Elevation="2" Dense="false" Class="px-4">
+        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="mr-4">
+            <MudIcon Icon="@Icons.Material.Filled.PrecisionManufacturing" Color="Color.Primary" Size="Size.Medium" />
+            <MudText Typo="Typo.h6" Class="fw-bold" Style="white-space: nowrap;">SmartFactory CMMS</MudText>
+            <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined" Class="d-none d-lg-flex">Blazor .NET 10</MudChip>
+        </MudStack>
+
+        <!-- 상단 메뉴 배치 (좌측 메뉴 제거 및 상단 단일 메뉴 적용) -->
+        <NavMenu />
+
+        <MudSpacer />
+
+        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+            <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Text" Icon="@Icons.Material.Filled.Storage" Class="d-none d-md-flex">
+                Oracle 21c (XEPDB1 · USER23)
+            </MudChip>
+
+            <AuthorizeView>
+                <Authorized>
+                    <MudChip T="string" Size="Size.Small" Color="Color.Info" Variant="Variant.Filled" Icon="@Icons.Material.Filled.VerifiedUser">
+                        @context.User.Identity?.Name (@(context.User.FindFirst("Position")?.Value ?? "엔지니어"))
+                    </MudChip>
+                    <MudTooltip Text="로그아웃">
+                        <MudIconButton Icon="@Icons.Material.Filled.Logout"
+                                       Color="Color.Error"
+                                       Href="/auth/logout" />
+                    </MudTooltip>
+                </Authorized>
+            </AuthorizeView>
+
+            <MudTooltip Text="@(_isDarkMode ? "라이트 모드 전환" : "다크 모드 전환")">
+                <MudIconButton Icon="@(_isDarkMode ? Icons.Material.Filled.LightMode : Icons.Material.Filled.DarkMode)"
+                               Color="Color.Inherit"
+                               OnClick="@ToggleDarkMode" />
+            </MudTooltip>
+        </MudStack>
+    </MudAppBar>
+
+    <!-- 본문 영역 (하단 고정 AppBar 여백 고려 pb-16 적용) -->
+    <MudMainContent Class="pt-20 pb-16 px-6">
+        <MudContainer MaxWidth="MaxWidth.ExtraLarge">
+            @Body
+        </MudContainer>
+    </MudMainContent>
+
+    <!-- 하단 고정 App Bar (Enterprise Status & Quick Monitoring) -->
+    <MudAppBar Bottom="true" Fixed="true" Elevation="4" Dense="true" Class="bottom-app-bar px-4">
+        <!-- 시스템 정상 가동 및 DB 상태 표시 -->
+        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+            <span class="status-pulse-dot" title="시스템 정상 동작 중"></span>
+            <MudText Typo="Typo.caption" Class="fw-bold" Style="color: #38BDF8;">SYSTEM ACTIVE</MudText>
+            <MudDivider Vertical="true" FlexItem="true" Class="mx-1 my-2" Style="border-color: rgba(148, 163, 184, 0.3);" />
+            <MudIcon Icon="@Icons.Material.Filled.Storage" Size="Size.Small" Color="Color.Success" />
+            <MudText Typo="Typo.caption" Style="color: #E2E8F0;">
+                Oracle 21c (192.168.45.2:1521/XEPDB1 · USER23)
+            </MudText>
+            <MudDivider Vertical="true" FlexItem="true" Class="mx-1 my-2 d-none d-md-flex" Style="border-color: rgba(148, 163, 184, 0.3);" />
+            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Class="d-none d-md-flex">
+                <MudIcon Icon="@Icons.Material.Filled.Sensors" Size="Size.Small" Color="Color.Info" />
+                <MudText Typo="Typo.caption" Style="color: #94A3B8;">SignalR Hub: /telemetryHub</MudText>
+            </MudStack>
+        </MudStack>
+
+        <MudSpacer />
+
+        <!-- 시스템 메타데이터 & 실시간 서버 시간 -->
+        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3">
+            <MudText Typo="Typo.caption" Class="d-none d-lg-flex" Style="color: #94A3B8;">
+                SmartFactory CMMS v1.2 Enterprise · .NET 10 LTS
+            </MudText>
+            <MudDivider Vertical="true" FlexItem="true" Class="mx-1 my-2 d-none d-lg-flex" Style="border-color: rgba(148, 163, 184, 0.3);" />
+            <MudTooltip Text="현재 서버 시간 (실시간 갱신)">
+                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
+                    <MudIcon Icon="@Icons.Material.Filled.Schedule" Size="Size.Small" Style="color: #38BDF8;" />
+                    <MudText Typo="Typo.caption" Class="font-monospace" Style="color: #F8FAFC; font-weight: 600;">
+                        @_currentTime
+                    </MudText>
+                </MudStack>
+            </MudTooltip>
+        </MudStack>
+    </MudAppBar>
+</MudLayout>
+
+@code {
+    private bool _isDarkMode = false;
+    private string _currentTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+    private System.Threading.Timer? _clockTimer;
+
+    private static readonly string[] NanumGothicFonts = ["Nanum Gothic", "나눔고딕", "sans-serif"];
+
+    private readonly MudTheme _enterpriseTheme = new()
+    {
+        PaletteLight = new PaletteLight
+        {
+            Primary = "#1E40AF",
+            Secondary = "#0EA5E9",
+            AppbarBackground = "#0F172A",
+            AppbarText = "#F8FAFC",
+            Background = "#F1F5F9",
+            Surface = "#FFFFFF",
+            Success = "#10B981",
+            Warning = "#F59E0B",
+            Error = "#EF4444",
+            Info = "#3B82F6"
+        },
+        PaletteDark = new PaletteDark
+        {
+            Primary = "#38BDF8",
+            Secondary = "#818CF8",
+            AppbarBackground = "#020617",
+            Background = "#0F172A",
+            Surface = "#1E293B"
+        },
+        Typography = new Typography
+        {
+            Default = new DefaultTypography { FontFamily = NanumGothicFonts },
+            H1 = new H1Typography { FontFamily = NanumGothicFonts },
+            H2 = new H2Typography { FontFamily = NanumGothicFonts },
+            H3 = new H3Typography { FontFamily = NanumGothicFonts },
+            H4 = new H4Typography { FontFamily = NanumGothicFonts },
+            H5 = new H5Typography { FontFamily = NanumGothicFonts },
+            H6 = new H6Typography { FontFamily = NanumGothicFonts },
+            Subtitle1 = new Subtitle1Typography { FontFamily = NanumGothicFonts },
+            Subtitle2 = new Subtitle2Typography { FontFamily = NanumGothicFonts },
+            Body1 = new Body1Typography { FontFamily = NanumGothicFonts },
+            Body2 = new Body2Typography { FontFamily = NanumGothicFonts },
+            Button = new ButtonTypography { FontFamily = NanumGothicFonts },
+            Caption = new CaptionTypography { FontFamily = NanumGothicFonts },
+            Overline = new OverlineTypography { FontFamily = NanumGothicFonts }
+        }
+    };
+
+    protected override void OnInitialized()
+    {
+        _clockTimer = new System.Threading.Timer(_ =>
+        {
+            _currentTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+            InvokeAsync(StateHasChanged);
+        }, null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+    }
+
+    private void ToggleDarkMode() => _isDarkMode = !_isDarkMode;
+
+    public void Dispose()
+    {
+        _clockTimer?.Dispose();
+    }
+}
+

@@ -1,0 +1,344 @@
+@page "/board"
+@attribute [Authorize]
+@rendermode InteractiveServer
+@inject BoardViewModel VM
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject AuthenticationStateProvider AuthStateProvider
+
+<PageTitle>게시판CRUD · SmartFactory CMMS</PageTitle>
+
+<div class="tutorial-banner mb-4">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
+        <div>
+            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                <MudIcon Icon="@Icons.Material.Filled.Forum" Color="Color.Primary" Size="Size.Large" />
+                <div>
+                    <MudText Typo="Typo.h5" Class="fw-bold">게시판CRUD (TB_BOARD)</MudText>
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary mt-1">
+                        Oracle 21c <code>TB_BOARD</code> 테이블 기반 게시판 시스템입니다.
+                        목록 및 필터 조회는 <strong>Dapper</strong>로 고속 처리하며, 등록·수정·삭제 및 감사 로그는 <strong>EF Core 10</strong> 트랜잭션으로 안전하게 관리합니다.
+                    </MudText>
+                </div>
+            </MudStack>
+        </div>
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.PostAdd"
+                   Size="Size.Medium"
+                   OnClick="@OpenCreateDialogAsync">
+            신규 게시글 작성
+        </MudButton>
+    </MudStack>
+</div>
+
+@if (!string.IsNullOrEmpty(VM.ErrorMessage))
+{
+    <MudAlert Severity="Severity.Error" Variant="Variant.Filled" Class="mb-4" ShowCloseIcon="true" CloseIconClicked="@(() => VM.SearchAsync())">
+        @VM.ErrorMessage
+    </MudAlert>
+}
+
+<MudPaper Elevation="2" Class="pa-4 mb-4">
+    <MudGrid Spacing="2" Class="align-center">
+        <MudItem xs="12" sm="5">
+            <MudTextField @bind-Value="VM.SearchKeyword"
+                          Label="제목 / 작성자 검색"
+                          Placeholder="검색어를 입력하고 Enter를 누르세요..."
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense"
+                          Adornment="Adornment.Start"
+                          AdornmentIcon="@Icons.Material.Filled.Search"
+                          Immediate="true"
+                          OnKeyUp="@OnSearchKeyUpAsync" />
+        </MudItem>
+        <MudItem xs="12" sm="4">
+            <MudSelect T="string"
+                       @bind-Value="VM.SelectedCategory"
+                       Label="카테고리 필터"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense"
+                       Clearable="true">
+                @foreach (var cat in VM.Categories)
+                {
+                    <MudSelectItem T="string" Value="@cat">@cat</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+        <MudItem xs="12" sm="3" Class="d-flex gap-2">
+            <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="@VM.SearchAsync" FullWidth="true">
+                검색
+            </MudButton>
+            <MudButton Variant="Variant.Outlined" Color="Color.Default" OnClick="@VM.ResetFilterAsync">
+                초기화
+            </MudButton>
+        </MudItem>
+    </MudGrid>
+</MudPaper>
+
+<MudPaper Elevation="2" Class="pa-4">
+    <MudTable Items="@VM.Boards"
+              Loading="@VM.IsLoading"
+              Hover="true"
+              Dense="true"
+              Striped="true"
+              Elevation="0">
+        <HeaderContent>
+            <MudTh Style="width: 80px; text-align: center;">번호</MudTh>
+            <MudTh Style="width: 120px;">카테고리</MudTh>
+            <MudTh>제목</MudTh>
+            <MudTh Style="width: 140px;">작성자</MudTh>
+            <MudTh Style="width: 90px; text-align: center;">조회수</MudTh>
+            <MudTh Style="width: 160px;">작성일시</MudTh>
+            <MudTh Style="width: 140px; text-align: right;">관리</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="번호" Style="text-align: center;">
+                <MudText Typo="Typo.body2" Class="mud-text-secondary font-monospace">#@context.BoardId</MudText>
+            </MudTd>
+            <MudTd DataLabel="카테고리">
+                <MudChip T="string"
+                         Size="Size.Small"
+                         Variant="Variant.Outlined"
+                         Color="@GetCategoryColor(context.Category)">
+                    @context.Category
+                </MudChip>
+            </MudTd>
+            <MudTd DataLabel="제목">
+                <MudLink Color="Color.Primary"
+                         Underline="Underline.Hover"
+                         Class="fw-bold cursor-pointer"
+                         OnClick="@(() => OpenDetailDialogAsync(context.BoardId))">
+                    @context.Title
+                </MudLink>
+            </MudTd>
+            <MudTd DataLabel="작성자">
+                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
+                    <MudIcon Icon="@Icons.Material.Filled.Person" Size="Size.Small" Color="Color.Default" />
+                    <MudText Typo="Typo.body2">@context.WriterId</MudText>
+                </MudStack>
+            </MudTd>
+            <MudTd DataLabel="조회수" Style="text-align: center;">
+                <MudText Typo="Typo.body2" Class="mud-text-secondary">@context.ViewCount</MudText>
+            </MudTd>
+            <MudTd DataLabel="작성일시">
+                <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                    @context.CreatedAt.ToString("yyyy-MM-dd HH:mm")
+                </MudText>
+            </MudTd>
+            <MudTd DataLabel="관리" Style="text-align: right;">
+                <MudTooltip Text="상세보기">
+                    <MudIconButton Icon="@Icons.Material.Filled.Visibility"
+                                   Size="Size.Small"
+                                   Color="Color.Info"
+                                   OnClick="@(() => OpenDetailDialogAsync(context.BoardId))" />
+                </MudTooltip>
+                <MudTooltip Text="수정">
+                    <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                   Size="Size.Small"
+                                   Color="Color.Primary"
+                                   OnClick="@(() => OpenEditDialogAsync(context.BoardId))" />
+                </MudTooltip>
+                <MudTooltip Text="삭제">
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                   Size="Size.Small"
+                                   Color="Color.Error"
+                                   OnClick="@(() => ConfirmDeleteAsync(context))" />
+                </MudTooltip>
+            </MudTd>
+        </RowTemplate>
+        <LoadingContent>
+            <MudStack AlignItems="AlignItems.Center" Class="py-8">
+                <MudProgressCircular Color="Color.Primary" Indeterminate="true" Size="Size.Medium" />
+                <MudText Typo="Typo.body2" Class="mt-2 mud-text-secondary">게시판 목록을 불러오는 중입니다...</MudText>
+            </MudStack>
+        </LoadingContent>
+        <NoRecordsContent>
+            <MudStack AlignItems="AlignItems.Center" Class="py-8">
+                <MudIcon Icon="@Icons.Material.Filled.SearchOff" Size="Size.Large" Color="Color.Default" />
+                <MudText Typo="Typo.body1" Class="mud-text-secondary mt-2">조건에 부합하는 게시글이 없습니다.</MudText>
+            </MudStack>
+        </NoRecordsContent>
+        <PagerContent>
+            <MudTablePager PageSizeOptions="new int[] { 10, 20, 50, 100 }" />
+        </PagerContent>
+    </MudTable>
+</MudPaper>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        await VM.InitializeAsync();
+    }
+
+    private async Task OnSearchKeyUpAsync(KeyboardEventArgs e)
+    {
+        if (e.Key is "Enter" or "NumpadEnter")
+        {
+            await VM.SearchAsync();
+        }
+    }
+
+    private Color GetCategoryColor(string category) => category switch
+    {
+        "공지사항" => Color.Error,
+        "기술자료" => Color.Primary,
+        "질문답변" => Color.Warning,
+        _ => Color.Info
+    };
+
+    private async Task OpenCreateDialogAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var currentLoginId = authState.User.FindFirst("LoginId")?.Value 
+            ?? authState.User.Identity?.Name 
+            ?? "user";
+
+        var newModel = new BoardUpsertDto
+        {
+            WriterId = currentLoginId,
+            Category = VM.Categories.FirstOrDefault() ?? "공지사항"
+        };
+
+        var parameters = new DialogParameters<BoardDialog>
+        {
+            { x => x.Model, newModel },
+            { x => x.Categories, VM.Categories }
+        };
+
+        var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Medium, FullWidth = true };
+        var dialog = await DialogService.ShowAsync<BoardDialog>("신규 게시글 작성", parameters, options);
+        var result = await dialog.Result;
+
+        if (result is not null && !result.Canceled && result.Data is BoardUpsertDto dto)
+        {
+            try
+            {
+                var actorId = authState.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+                long.TryParse(actorId, out var uid);
+                var actorName = authState.User.Identity?.Name ?? currentLoginId;
+
+                await VM.SaveAsync(dto, actorName, uid > 0 ? uid : null);
+                Snackbar.Add("게시글이 성공적으로 등록되었습니다.", Severity.Success);
+            }
+            catch (Exception ex)
+            {
+                Snackbar.Add($"게시글 등록 실패: {ex.Message}", Severity.Error);
+            }
+        }
+    }
+
+    private async Task OpenDetailDialogAsync(long boardId)
+    {
+        try
+        {
+            var detail = await VM.LoadDetailAsync(boardId, incrementView: true);
+            if (detail is null)
+            {
+                Snackbar.Add("해당 게시글을 찾을 수 없습니다.", Severity.Warning);
+                return;
+            }
+
+            var parameters = new DialogParameters<BoardDetailDialog>
+            {
+                { x => x.Item, detail }
+            };
+
+            var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Medium, FullWidth = true };
+            var dialog = await DialogService.ShowAsync<BoardDetailDialog>($"게시글 상세 (#{detail.BoardId})", parameters, options);
+            var result = await dialog.Result;
+
+            if (result is not null && !result.Canceled)
+            {
+                if (result.Data is "edit")
+                {
+                    await OpenEditDialogAsync(boardId);
+                }
+                else if (result.Data is "delete")
+                {
+                    var item = VM.Boards.FirstOrDefault(b => b.BoardId == boardId) 
+                        ?? new BoardListItemDto { BoardId = boardId, Title = detail.Title, WriterId = detail.WriterId };
+                    await ConfirmDeleteAsync(item);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"게시글 상세 조회 실패: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private async Task OpenEditDialogAsync(long boardId)
+    {
+        try
+        {
+            var detail = await VM.LoadDetailAsync(boardId, incrementView: false);
+            if (detail is null)
+            {
+                Snackbar.Add("수정할 게시글을 찾을 수 없습니다.", Severity.Warning);
+                return;
+            }
+
+            var editModel = new BoardUpsertDto
+            {
+                BoardId = detail.BoardId,
+                Title = detail.Title,
+                Content = detail.Content,
+                WriterId = detail.WriterId,
+                Category = detail.Category
+            };
+
+            var parameters = new DialogParameters<BoardDialog>
+            {
+                { x => x.Model, editModel },
+                { x => x.Categories, VM.Categories }
+            };
+
+            var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Medium, FullWidth = true };
+            var dialog = await DialogService.ShowAsync<BoardDialog>($"게시글 수정 (#{detail.BoardId})", parameters, options);
+            var result = await dialog.Result;
+
+            if (result is not null && !result.Canceled && result.Data is BoardUpsertDto dto)
+            {
+                var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+                var actorId = authState.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+                long.TryParse(actorId, out var uid);
+                var actorName = authState.User.Identity?.Name ?? "user";
+
+                await VM.SaveAsync(dto, actorName, uid > 0 ? uid : null);
+                Snackbar.Add("게시글이 성공적으로 수정되었습니다.", Severity.Success);
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"게시글 수정 실패: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private async Task ConfirmDeleteAsync(BoardListItemDto item)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            "게시글 삭제 확인",
+            $"정말 게시글 #{item.BoardId} '{item.Title}'을(를) 삭제하시겠습니까? 삭제 후에는 복구할 수 없습니다.",
+            yesText: "삭제",
+            cancelText: "취소");
+
+        if (confirmed == true)
+        {
+            try
+            {
+                var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+                var actorId = authState.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+                long.TryParse(actorId, out var uid);
+                var actorName = authState.User.Identity?.Name ?? "user";
+
+                await VM.DeleteAsync(item.BoardId, actorName, uid > 0 ? uid : null);
+                Snackbar.Add($"게시글 #{item.BoardId}이(가) 삭제되었습니다.", Severity.Info);
+            }
+            catch (Exception ex)
+            {
+                Snackbar.Add($"게시글 삭제 실패: {ex.Message}", Severity.Error);
+            }
+        }
+    }
+}

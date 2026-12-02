@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>KMS 지식관리 시스템</title>
+    <base href="/" />
+    <link rel="preload" id="webassembly" />
+    <link href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700&display=swap" rel="stylesheet" />
+    <link href="_content/MudBlazor/MudBlazor.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="css/app.css" />
+    <link rel="icon" type="image/png" href="favicon.png" />
+    <link href="Kms.Client.styles.css" rel="stylesheet" />
+</head>
+
+<body>
+    <div id="app">
+        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:'Roboto',sans-serif;color:#594AE2;">
+            <svg class="loading-progress" style="width:60px;height:60px;animation:spin 1s linear infinite;" viewBox="0 0 50 50">
+                <circle cx="25" cy="25" r="20" fill="none" stroke="#594AE2" stroke-width="4" stroke-dasharray="80" stroke-dashoffset="60"></circle>
+            </svg>
+            <div style="margin-top:20px;font-weight:500;font-size:18px;">KMS 지식관리 시스템 로딩 중...</div>
+        </div>
+    </div>
+
+    <div id="blazor-error-ui">
+        시스템 오류가 발생했습니다.
+        <a href="." class="reload">새로고침</a>
+        <span class="dismiss">🗙</span>
+    </div>
+    <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
+    <script src="_content/MudBlazor/MudBlazor.min.js"></script>
+</body>
+
+</html>

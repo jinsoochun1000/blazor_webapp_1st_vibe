@@ -1,0 +1,102 @@
+@page "/users"
+@attribute [Authorize]
+@rendermode InteractiveServer
+@inject UserListViewModel VM
+@inject ISnackbar Snackbar
+
+<PageTitle>사용자 목록 · SmartFactory CMMS</PageTitle>
+
+<div class="mb-4">
+    <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
+        <div>
+            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                <MudIcon Icon="@Icons.Material.Filled.People" Color="Color.Primary" Size="Size.Large" />
+                <MudText Typo="Typo.h5" Class="fw-bold">사용자 목록</MudText>
+            </MudStack>
+            <MudText Typo="Typo.body2" Class="mud-text-secondary mt-1">
+                오라클 데이터베이스 <code>SYS_USERS</code> 테이블의 <code>USERNAME</code> 칼럼 전체 목록입니다. (페이징 없이 전체 표시)
+            </MudText>
+        </div>
+        <MudButton Variant="Variant.Outlined"
+                   Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.Refresh"
+                   Disabled="@VM.IsLoading"
+                   OnClick="@RefreshUsersAsync">
+            새로고침
+        </MudButton>
+    </MudStack>
+</div>
+
+@if (!string.IsNullOrEmpty(VM.ErrorMessage))
+{
+    <MudAlert Severity="Severity.Error" Variant="Variant.Filled" Class="mb-4" ShowCloseIcon="true" CloseIconClicked="@(() => VM.LoadAsync())">
+        @VM.ErrorMessage
+    </MudAlert>
+}
+
+<MudPaper Elevation="2" Class="pa-4">
+    <MudTable Items="@VM.Users"
+              Loading="@VM.IsLoading"
+              Hover="true"
+              Dense="false"
+              Striped="true"
+              Elevation="0"
+              Bordered="false">
+        <HeaderContent>
+            <MudTh Style="font-weight: 700; background-color: var(--mud-palette-background-grey);">
+                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
+                    <MudIcon Icon="@Icons.Material.Filled.Badge" Size="Size.Small" Color="Color.Primary" />
+                    <span>USERNAME</span>
+                </MudStack>
+            </MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="USERNAME">
+                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                    <MudAvatar Color="Color.Primary" Variant="Variant.Outlined" Size="Size.Small">
+                        @(string.IsNullOrWhiteSpace(context.UserName) ? "?" : context.UserName.Substring(0, 1).ToUpperInvariant())
+                    </MudAvatar>
+                    <MudText Typo="Typo.body1" Class="fw-semibold">
+                        @context.UserName
+                    </MudText>
+                </MudStack>
+            </MudTd>
+        </RowTemplate>
+        <LoadingContent>
+            <MudStack AlignItems="AlignItems.Center" Class="py-8">
+                <MudProgressCircular Color="Color.Primary" Indeterminate="true" Size="Size.Medium" />
+                <MudText Typo="Typo.body2" Class="mt-2 mud-text-secondary">SYS_USERS 목록을 불러오는 중입니다...</MudText>
+            </MudStack>
+        </LoadingContent>
+        <NoRecordsContent>
+            <MudStack AlignItems="AlignItems.Center" Class="py-8">
+                <MudIcon Icon="@Icons.Material.Filled.PersonOff" Size="Size.Large" Color="Color.Default" />
+                <MudText Typo="Typo.body1" Class="mud-text-secondary mt-2">조회된 사용자가 없습니다.</MudText>
+            </MudStack>
+        </NoRecordsContent>
+    </MudTable>
+</MudPaper>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        await VM.LoadAsync();
+        if (!string.IsNullOrEmpty(VM.ErrorMessage))
+        {
+            Snackbar.Add(VM.ErrorMessage, Severity.Error);
+        }
+    }
+
+    private async Task RefreshUsersAsync()
+    {
+        await VM.LoadAsync();
+        if (string.IsNullOrEmpty(VM.ErrorMessage))
+        {
+            Snackbar.Add($"사용자 목록 {VM.Users.Count}건을 새로고침했습니다.", Severity.Success);
+        }
+        else
+        {
+            Snackbar.Add(VM.ErrorMessage, Severity.Error);
+        }
+    }
+}

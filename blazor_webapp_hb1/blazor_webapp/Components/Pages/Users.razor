@@ -1,0 +1,313 @@
+@page "/users"
+@rendermode InteractiveServer
+@inject UserListViewModel ViewModel
+
+<PageTitle>회원목록 - Blazor Web App</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-4 mb-8">
+    <!-- Header Section -->
+    <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mb-4">
+        <div>
+            <MudBreadcrumbs Items="_breadcrumbs" Class="pa-0 mb-1" />
+            <MudText Typo="Typo.h5" Color="Color.Primary" Class="fw-bold">
+                <MudIcon Icon="@Icons.Material.Filled.People" Class="mr-2" Size="Size.Medium" />
+                회원목록 (TB_USERS)
+            </MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">
+                오라클 데이터베이스(TB_USERS)와 연동된 실시간 회원 조회 및 상태 관리 서비스입니다.
+            </MudText>
+        </div>
+        <MudStack Row="true" Spacing="2">
+            <MudButton Variant="Variant.Outlined" 
+                       Color="Color.Primary" 
+                       StartIcon="@Icons.Material.Filled.Refresh" 
+                       OnClick="ViewModel.LoadUsersAsync" 
+                       Disabled="@ViewModel.IsLoading">
+                새로고침
+            </MudButton>
+        </MudStack>
+    </MudStack>
+
+    <!-- Stat Summary Cards -->
+    <MudGrid Class="mb-4">
+        <MudItem xs="12" sm="6" md="3">
+            <MudCard Elevation="2" Class="pa-2">
+                <MudCardContent Class="d-flex align-center justify-space-between">
+                    <div>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">총 등록 회원</MudText>
+                        <MudText Typo="Typo.h4" Class="fw-bold">@ViewModel.TotalCount <span style="font-size: 1rem; font-weight: normal;">명</span></MudText>
+                    </div>
+                    <MudAvatar Color="Color.Primary" Variant="Variant.Filled" Size="Size.Large">
+                        <MudIcon Icon="@Icons.Material.Filled.Group" />
+                    </MudAvatar>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudCard Elevation="2" Class="pa-2">
+                <MudCardContent Class="d-flex align-center justify-space-between">
+                    <div>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">활성(Active) 회원</MudText>
+                        <MudText Typo="Typo.h4" Color="Color.Success" Class="fw-bold">@ViewModel.ActiveCount <span style="font-size: 1rem; font-weight: normal;">명</span></MudText>
+                    </div>
+                    <MudAvatar Color="Color.Success" Variant="Variant.Filled" Size="Size.Large">
+                        <MudIcon Icon="@Icons.Material.Filled.CheckCircle" />
+                    </MudAvatar>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudCard Elevation="2" Class="pa-2">
+                <MudCardContent Class="d-flex align-center justify-space-between">
+                    <div>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">시스템 관리자(ADMIN)</MudText>
+                        <MudText Typo="Typo.h4" Color="Color.Secondary" Class="fw-bold">@ViewModel.AdminCount <span style="font-size: 1rem; font-weight: normal;">명</span></MudText>
+                    </div>
+                    <MudAvatar Color="Color.Secondary" Variant="Variant.Filled" Size="Size.Large">
+                        <MudIcon Icon="@Icons.Material.Filled.AdminPanelSettings" />
+                    </MudAvatar>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudCard Elevation="2" Class="pa-2">
+                <MudCardContent Class="d-flex align-center justify-space-between">
+                    <div>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">운영자(MANAGER)</MudText>
+                        <MudText Typo="Typo.h4" Color="Color.Info" Class="fw-bold">@ViewModel.ManagerCount <span style="font-size: 1rem; font-weight: normal;">명</span></MudText>
+                    </div>
+                    <MudAvatar Color="Color.Info" Variant="Variant.Filled" Size="Size.Large">
+                        <MudIcon Icon="@Icons.Material.Filled.SupervisorAccount" />
+                    </MudAvatar>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+    </MudGrid>
+
+    <!-- Search & Filter Card -->
+    <MudCard Elevation="2" Class="mb-4">
+        <MudCardContent>
+            <MudGrid Class="align-center">
+                <MudItem xs="12" sm="12" md="4">
+                    <MudTextField @bind-Value="ViewModel.Filter.SearchTerm" 
+                                  Placeholder="아이디, 이름, 이메일 검색..." 
+                                  Adornment="Adornment.Start" 
+                                  AdornmentIcon="@Icons.Material.Filled.Search" 
+                                  IconSize="Size.Medium" 
+                                  Clearable="true" 
+                                  Immediate="true"
+                                  OnKeyUp="@HandleKeyUp" />
+                </MudItem>
+                <MudItem xs="6" sm="4" md="2">
+                    <MudSelect T="string" Label="권한(Role)" @bind-Value="ViewModel.Filter.Role" Dense="true" Margin="Margin.Dense">
+                        <MudSelectItem Value="@("ALL")">전체 권한</MudSelectItem>
+                        <MudSelectItem Value="@("ADMIN")">ADMIN</MudSelectItem>
+                        <MudSelectItem Value="@("MANAGER")">MANAGER</MudSelectItem>
+                        <MudSelectItem Value="@("USER")">USER</MudSelectItem>
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="6" sm="4" md="2">
+                    <MudSelect T="string" Label="계정 상태" @bind-Value="ViewModel.Filter.IsActive" Dense="true" Margin="Margin.Dense">
+                        <MudSelectItem Value="@("ALL")">전체 상태</MudSelectItem>
+                        <MudSelectItem Value="@("Y")">활성 (Y)</MudSelectItem>
+                        <MudSelectItem Value="@("N")">비활성 (N)</MudSelectItem>
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12" sm="4" md="4" Class="d-flex justify-end gap-2">
+                    <MudButton Variant="Variant.Filled" 
+                               Color="Color.Primary" 
+                               StartIcon="@Icons.Material.Filled.Search" 
+                               OnClick="ViewModel.LoadUsersAsync" 
+                               Disabled="@ViewModel.IsLoading">
+                        조회
+                    </MudButton>
+                    <MudButton Variant="Variant.Outlined" 
+                               Color="Color.Default" 
+                               StartIcon="@Icons.Material.Filled.ClearAll" 
+                               OnClick="ViewModel.ResetFilterAsync" 
+                               Disabled="@ViewModel.IsLoading">
+                        초기화
+                    </MudButton>
+                </MudItem>
+            </MudGrid>
+        </MudCardContent>
+    </MudCard>
+
+    <!-- Users MudTable -->
+    <MudCard Elevation="2">
+        <MudTable Items="@ViewModel.Users" 
+                  Hover="true" 
+                  Striped="true" 
+                  Bordered="false" 
+                  Loading="@ViewModel.IsLoading" 
+                  LoadingProgressColor="Color.Primary"
+                  Elevation="0">
+            <HeaderContent>
+                <MudTh><MudTableSortLabel SortBy="new Func<UserDto, object>(x => x.UserId)">사용자 ID</MudTableSortLabel></MudTh>
+                <MudTh><MudTableSortLabel SortBy="new Func<UserDto, object>(x => x.UserName)">성명</MudTableSortLabel></MudTh>
+                <MudTh><MudTableSortLabel SortBy="new Func<UserDto, object>(x => x.Email ?? string.Empty)">이메일</MudTableSortLabel></MudTh>
+                <MudTh><MudTableSortLabel SortBy="new Func<UserDto, object>(x => x.Role)">권한</MudTableSortLabel></MudTh>
+                <MudTh><MudTableSortLabel SortBy="new Func<UserDto, object>(x => x.IsActive)">계정 상태</MudTableSortLabel></MudTh>
+                <MudTh><MudTableSortLabel SortBy="new Func<UserDto, object>(x => x.CreatedAt)">가입일시</MudTableSortLabel></MudTh>
+                <MudTh><MudTableSortLabel SortBy="new Func<UserDto, object>(x => x.UpdatedAt ?? DateTime.MinValue)">수정일시</MudTableSortLabel></MudTh>
+                <MudTh Style="text-align: center;">관리</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="사용자 ID" Class="fw-semibold">
+                    <MudLink OnClick="@(() => ViewModel.ViewDetail(context))" Color="Color.Primary" Underline="Underline.Hover" Style="cursor: pointer;">
+                        @context.UserId
+                    </MudLink>
+                </MudTd>
+                <MudTd DataLabel="성명">@context.UserName</MudTd>
+                <MudTd DataLabel="이메일">
+                    @if (!string.IsNullOrEmpty(context.Email))
+                    {
+                        <span style="font-family: monospace;">@context.Email</span>
+                    }
+                    else
+                    {
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">-</MudText>
+                    }
+                </MudTd>
+                <MudTd DataLabel="권한">
+                    @switch (context.Role.ToUpperInvariant())
+                    {
+                        case "ADMIN":
+                            <MudChip T="string" Color="Color.Primary" Size="Size.Small" Variant="Variant.Filled">ADMIN</MudChip>
+                            break;
+                        case "MANAGER":
+                            <MudChip T="string" Color="Color.Info" Size="Size.Small" Variant="Variant.Filled">MANAGER</MudChip>
+                            break;
+                        default:
+                            <MudChip T="string" Color="Color.Default" Size="Size.Small" Variant="Variant.Outlined">USER</MudChip>
+                            break;
+                    }
+                </MudTd>
+                <MudTd DataLabel="계정 상태">
+                    @if (context.IsActiveBool)
+                    {
+                        <MudChip T="string" Color="Color.Success" Size="Size.Small" Variant="Variant.Filled" Icon="@Icons.Material.Filled.Check">활성</MudChip>
+                    }
+                    else
+                    {
+                        <MudChip T="string" Color="Color.Error" Size="Size.Small" Variant="Variant.Filled" Icon="@Icons.Material.Filled.Close">비활성</MudChip>
+                    }
+                </MudTd>
+                <MudTd DataLabel="가입일시">@context.CreatedAtFormatted</MudTd>
+                <MudTd DataLabel="수정일시">@context.UpdatedAtFormatted</MudTd>
+                <MudTd DataLabel="관리" Style="text-align: center;">
+                    <MudTooltip Text="상세 보기">
+                        <MudIconButton Icon="@Icons.Material.Filled.Visibility" 
+                                       Color="Color.Primary" 
+                                       Size="Size.Small" 
+                                       OnClick="@(() => ViewModel.ViewDetail(context))" />
+                    </MudTooltip>
+                    <MudTooltip Text="@(context.IsActiveBool ? "비활성화 전환" : "활성화 전환")">
+                        <MudIconButton Icon="@(context.IsActiveBool ? Icons.Material.Filled.ToggleOn : Icons.Material.Filled.ToggleOff)" 
+                                       Color="@(context.IsActiveBool ? Color.Success : Color.Default)" 
+                                       Size="Size.Small" 
+                                       OnClick="@(() => ViewModel.ToggleStatusAsync(context))" />
+                    </MudTooltip>
+                </MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Class="my-4">
+                    조건에 해당하는 회원 데이터가 존재하지 않습니다.
+                </MudAlert>
+            </NoRecordsContent>
+            <PagerContent>
+                <MudTablePager PageSizeOptions="new int[] { 10, 25, 50, 100 }" 
+                               RowsPerPageString="페이지당 행 수:" 
+                               InfoFormat="{first_item}-{last_item} / 총 {all_items}건" />
+            </PagerContent>
+        </MudTable>
+    </MudCard>
+</MudContainer>
+
+<!-- User Detail Dialog -->
+<MudDialog @bind-Visible="ViewModel.IsDetailDialogOpen" Options="_dialogOptions">
+    <TitleContent>
+        <MudText Typo="Typo.h6">
+            <MudIcon Icon="@Icons.Material.Filled.Badge" Class="mr-2" />
+            회원 상세 정보
+        </MudText>
+    </TitleContent>
+    <DialogContent>
+        @if (ViewModel.SelectedUser is not null)
+        {
+            <MudSimpleTable Style="overflow-x: auto;" Dense="true" Hover="true">
+                <tbody>
+                    <tr>
+                        <td style="width: 140px; font-weight: bold; background-color: var(--mud-palette-background-grey);">사용자 ID</td>
+                        <td><span class="fw-bold text-primary">@ViewModel.SelectedUser.UserId</span></td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: bold; background-color: var(--mud-palette-background-grey);">성명</td>
+                        <td>@ViewModel.SelectedUser.UserName</td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: bold; background-color: var(--mud-palette-background-grey);">이메일 주소</td>
+                        <td>@(ViewModel.SelectedUser.Email ?? "(미등록)")</td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: bold; background-color: var(--mud-palette-background-grey);">권한 (Role)</td>
+                        <td>@ViewModel.SelectedUser.Role</td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: bold; background-color: var(--mud-palette-background-grey);">계정 상태</td>
+                        <td>
+                            @if (ViewModel.SelectedUser.IsActiveBool)
+                            {
+                                <MudChip T="string" Color="Color.Success" Size="Size.Small">활성 (Y)</MudChip>
+                            }
+                            else
+                            {
+                                <MudChip T="string" Color="Color.Error" Size="Size.Small">비활성 (N)</MudChip>
+                            }
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: bold; background-color: var(--mud-palette-background-grey);">가입 일시</td>
+                        <td>@ViewModel.SelectedUser.CreatedAtFormatted</td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: bold; background-color: var(--mud-palette-background-grey);">최종 수정 일시</td>
+                        <td>@ViewModel.SelectedUser.UpdatedAtFormatted</td>
+                    </tr>
+                </tbody>
+            </MudSimpleTable>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="ViewModel.CloseDetailDialog">닫기</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private readonly List<BreadcrumbItem> _breadcrumbs =
+    [
+        new BreadcrumbItem("홈", href: "/"),
+        new BreadcrumbItem("회원 관리", href: null, disabled: true),
+        new BreadcrumbItem("회원목록", href: null, disabled: true)
+    ];
+
+    private readonly DialogOptions _dialogOptions = new()
+    {
+        CloseButton = true,
+        MaxWidth = MaxWidth.Small,
+        FullWidth = true
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ViewModel.InitializeAsync();
+    }
+
+    private async Task HandleKeyUp(KeyboardEventArgs e)
+    {
+        if (e.Key is "Enter" or "NumpadEnter")
+        {
+            await ViewModel.LoadUsersAsync();
+        }
+    }
+}

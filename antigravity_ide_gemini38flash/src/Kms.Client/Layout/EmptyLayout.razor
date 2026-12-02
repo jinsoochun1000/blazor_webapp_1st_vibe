@@ -1,0 +1,18 @@
+@inherits LayoutComponentBase
+
+<MudLayout>
+    <MudMainContent Class="kms-empty-layout">
+        @Body
+    </MudMainContent>
+</MudLayout>
+
+<style>
+    .kms-empty-layout {
+        min-height: 100vh;
+        width: 100%;
+        padding: 0 !important;
+        margin: 0 !important;
+        display: flex;
+        flex-direction: column;
+    }
+</style>

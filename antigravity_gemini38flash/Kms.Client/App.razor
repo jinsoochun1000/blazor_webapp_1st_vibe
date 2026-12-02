@@ -1,0 +1,65 @@
+@inject AuthStateService AuthState
+@inject NavigationManager Navigation
+
+<MudThemeProvider @bind-IsDarkMode="@_isDarkMode" Theme="_theme" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<Router AppAssembly="@typeof(App).Assembly">
+    <Found Context="routeData">
+        <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
+        <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+    </Found>
+    <NotFound>
+        <LayoutView Layout="@typeof(MainLayout)">
+            <MudContainer MaxWidth="MaxWidth.Medium" Class="mt-12 text-center">
+                <MudText Typo="Typo.h3" Color="Color.Error" GutterBottom="true">404 - 페이지를 찾을 수 없습니다</MudText>
+                <MudText Typo="Typo.body1" Class="mb-6">요청하신 페이지가 존재하지 않거나 이동되었습니다.</MudText>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="/" StartIcon="@Icons.Material.Filled.Home">홈으로 돌아가기</MudButton>
+            </MudContainer>
+        </LayoutView>
+    </NotFound>
+</Router>
+
+@code {
+    private bool _isDarkMode = false;
+
+    private MudTheme _theme = new MudTheme
+    {
+        PaletteLight = new PaletteLight
+        {
+            Primary = "#3F51B5",
+            Secondary = "#009688",
+            AppbarBackground = "#3F51B5",
+            AppbarText = "#FFFFFF",
+            Background = "#F5F7FA",
+            Surface = "#FFFFFF",
+            DrawerBackground = "#FFFFFF",
+            DrawerText = "#424242",
+            Success = "#2E7D32",
+            Warning = "#ED6C02",
+            Error = "#D32F2F",
+            Info = "#0288D1"
+        },
+        PaletteDark = new PaletteDark
+        {
+            Primary = "#7986CB",
+            Secondary = "#4DB6AC",
+            AppbarBackground = "#1E1E2D",
+            AppbarText = "#FFFFFF",
+            Background = "#121212",
+            Surface = "#1E1E2D",
+            DrawerBackground = "#1E1E2D",
+            DrawerText = "#E0E0E0",
+            Success = "#66BB6A",
+            Warning = "#FFA726",
+            Error = "#EF5350",
+            Info = "#29B6F6"
+        },
+        LayoutProperties = new LayoutProperties
+        {
+            DefaultBorderRadius = "6px"
+        }
+    };
+}

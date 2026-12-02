@@ -1,0 +1,140 @@
+@inject ISnackbar Snackbar
+@inject ICommonCodeClientService CodeService
+
+<MudDialog>
+    <TitleContent>
+        <div class="d-flex align-center">
+            <MudIcon Icon="@(IsEdit ? Icons.Material.Filled.Edit : Icons.Material.Filled.AddCircle)" Class="me-2" Color="Color.Primary" />
+            <MudText Typo="Typo.h6">@(IsEdit ? "공통 코드 그룹 수정" : "공통 코드 그룹 신규 등록")</MudText>
+        </div>
+    </TitleContent>
+    <DialogContent>
+        <EditForm Model="@Model" OnValidSubmit="Save">
+            <DataAnnotationsValidator />
+            <MudGrid Spacing="2">
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="Model.GrpCd"
+                                  Label="그룹 코드 (영문 대문자)"
+                                  Variant="Variant.Outlined"
+                                  Disabled="@IsEdit"
+                                  Required="true"
+                                  RequiredError="그룹 코드는 필수입니다."
+                                  HelperText="예: USER_ROLE, KMS_DOC_TYPE"
+                                  For="@(() => Model.GrpCd)" />
+                </MudItem>
+
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="Model.GrpNm"
+                                  Label="그룹명 (한글)"
+                                  Variant="Variant.Outlined"
+                                  Required="true"
+                                  RequiredError="그룹명은 필수입니다."
+                                  HelperText="예: 사용자 권한 역할, 지식 문서 유형"
+                                  For="@(() => Model.GrpNm)" />
+                </MudItem>
+
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="Model.GrpDesc"
+                                  Label="상세 설명"
+                                  Variant="Variant.Outlined"
+                                  Lines="2"
+                                  For="@(() => Model.GrpDesc)" />
+                </MudItem>
+
+                <MudItem xs="6">
+                    <MudNumericField @bind-Value="Model.DispOrd"
+                                     Label="정렬 순서"
+                                     Variant="Variant.Outlined"
+                                     Min="0" Max="9999" />
+                </MudItem>
+
+                <MudItem xs="6">
+                    <MudSelect @bind-Value="Model.UseYn"
+                               Label="사용 여부"
+                               Variant="Variant.Outlined"
+                               AnchorOrigin="Origin.BottomCenter">
+                        <MudSelectItem Value="@("Y")">사용 (Y)</MudSelectItem>
+                        <MudSelectItem Value="@("N")">미사용 (N)</MudSelectItem>
+                    </MudSelect>
+                </MudItem>
+            </MudGrid>
+        </EditForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" Variant="Variant.Text">취소</MudButton>
+        <MudButton OnClick="Save" Color="Color.Primary" Variant="Variant.Filled" Disabled="@_saving">
+            @if (_saving)
+            {
+                <MudProgressCircular Class="ms-n1 me-2" Size="Size.Small" Indeterminate="true" />
+                <span>저장 중...</span>
+            }
+            else
+            {
+                <span>저장</span>
+            }
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    public IMudDialogInstance MudDialog { get; set; } = null!;
+
+    [Parameter]
+    public bool IsEdit { get; set; }
+
+    [Parameter]
+    public CommonGroupSaveDto Model { get; set; } = new();
+
+    private bool _saving = false;
+
+    private async Task Save()
+    {
+        if (string.IsNullOrWhiteSpace(Model.GrpCd) || string.IsNullOrWhiteSpace(Model.GrpNm))
+        {
+            Snackbar.Add("그룹 코드와 그룹명을 올바르게 입력해 주세요.", Severity.Warning);
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            if (IsEdit)
+            {
+                var res = await CodeService.UpdateGroupAsync(Model.GrpCd, Model);
+                if (res.Success)
+                {
+                    Snackbar.Add(res.Message, Severity.Success);
+                    MudDialog.Close(DialogResult.Ok(res.Data));
+                }
+                else
+                {
+                    Snackbar.Add(res.Message, Severity.Error);
+                }
+            }
+            else
+            {
+                var res = await CodeService.CreateGroupAsync(Model);
+                if (res.Success)
+                {
+                    Snackbar.Add(res.Message, Severity.Success);
+                    MudDialog.Close(DialogResult.Ok(res.Data));
+                }
+                else
+                {
+                    Snackbar.Add(res.Message, Severity.Error);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"처리 중 오류 발생: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+}

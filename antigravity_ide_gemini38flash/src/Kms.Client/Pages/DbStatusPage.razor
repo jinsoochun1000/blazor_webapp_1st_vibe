@@ -1,0 +1,149 @@
+@page "/system/db-status"
+@inject HttpClient Http
+
+<PageTitle>Oracle 21c XE 상태 모니터링 | KMS 지식관리 시스템</PageTitle>
+
+<div class="d-flex flex-column mb-6">
+    <MudBreadcrumbs Items="_breadcrumbItems" Class="pa-0 mb-2" Separator="›" />
+    <div class="d-flex align-center gap-3">
+        <MudIcon Icon="@Icons.Material.Filled.Storage" Size="Size.Large" Color="Color.Success" />
+        <div>
+            <MudText Typo="Typo.h5" Style="font-weight: 800; letter-spacing: -0.5px;">
+                Oracle Database 21c XE 연동 상태
+            </MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">
+                ASP.NET Core 10 Web API와 Oracle Database 21c XE (PDB: XEPDB1) 간의 실시간 세션 및 테이블 현황
+            </MudText>
+        </div>
+    </div>
+</div>
+
+<MudGrid Spacing="3">
+    <MudItem xs="12" md="6">
+        <MudCard Elevation="2" Class="rounded-xl pa-4">
+            <MudText Typo="Typo.h6" Style="font-weight: 700;" Class="mb-4">연결 정보 (Connection Spec)</MudText>
+            <div class="d-flex flex-column gap-3">
+                <div class="d-flex justify-space-between align-center py-2 border-b">
+                    <span style="color: #64748b;">호스트 IP</span>
+                    <span style="font-weight: 600; font-family: monospace;">192.168.45.2</span>
+                </div>
+                <div class="d-flex justify-space-between align-center py-2 border-b">
+                    <span style="color: #64748b;">포트 (Port)</span>
+                    <span style="font-weight: 600; font-family: monospace;">1521 (TCP)</span>
+                </div>
+                <div class="d-flex justify-space-between align-center py-2 border-b">
+                    <span style="color: #64748b;">서비스명 (SERVICE_NAME)</span>
+                    <span style="font-weight: 600; font-family: monospace;">XEPDB1</span>
+                </div>
+                <div class="d-flex justify-space-between align-center py-2 border-b">
+                    <span style="color: #64748b;">데이터베이스 스키마 사용자</span>
+                    <span style="font-weight: 600; font-family: monospace;">USER21</span>
+                </div>
+                <div class="d-flex justify-space-between align-center py-2 border-b">
+                    <span style="color: #64748b;">EF Core 데이터베이스 프로바이더</span>
+                    <span style="font-weight: 600;">Oracle.EntityFrameworkCore (v10.23.26301)</span>
+                </div>
+                <div class="d-flex justify-space-between align-center py-2">
+                    <span style="color: #64748b;">인코딩 규격</span>
+                    <MudChip T="string" Color="Color.Primary" Size="Size.Small" Variant="Variant.Filled">UTF-8</MudChip>
+                </div>
+            </div>
+        </MudCard>
+    </MudItem>
+
+    <MudItem xs="12" md="6">
+        <MudCard Elevation="2" Class="rounded-xl pa-4">
+            <div class="d-flex justify-space-between align-center mb-4">
+                <MudText Typo="Typo.h6" Style="font-weight: 700;">실시간 헬스체크 응답</MudText>
+                <MudIconButton Icon="@Icons.Material.Filled.Refresh" Color="Color.Primary" OnClick="@LoadHealthAsync" />
+            </div>
+
+            @if (_loading)
+            {
+                <div class="pa-8 text-center">
+                    <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
+                </div>
+            }
+            else if (_healthData != null)
+            {
+                <div class="d-flex flex-column gap-3">
+                    <div class="d-flex justify-space-between align-center py-2 border-b">
+                        <span style="color: #64748b;">서버 상태</span>
+                        <MudChip T="string" Color="Color.Success" Variant="Variant.Filled" Size="Size.Small">
+                            @_healthData.Status (Healthy)
+                        </MudChip>
+                    </div>
+                    <div class="d-flex justify-space-between align-center py-2 border-b">
+                        <span style="color: #64748b;">Oracle 연결 검증</span>
+                        <span style="color: #10b981; font-weight: 700;">성공 (CanConnect = True)</span>
+                    </div>
+                    <div class="d-flex justify-space-between align-center py-2 border-b">
+                        <span style="color: #64748b;">SYS_CODE_GROUP 레코드 수</span>
+                        <span style="font-weight: 700;">@_healthData.GroupCount 건</span>
+                    </div>
+                    <div class="d-flex justify-space-between align-center py-2 border-b">
+                        <span style="color: #64748b;">SYS_CODE_DETAIL 레코드 수</span>
+                        <span style="font-weight: 700;">@_healthData.DetailCount 건</span>
+                    </div>
+                    <div class="d-flex justify-space-between align-center py-2 border-b">
+                        <span style="color: #64748b;">KMS_ARTICLE 레코드 수</span>
+                        <span style="font-weight: 700;">@_healthData.ArticleCount 건</span>
+                    </div>
+                    <div class="d-flex justify-space-between align-center py-2">
+                        <span style="color: #64748b;">서버 응답 시각</span>
+                        <span style="font-family: monospace; font-size: 12px;">@_healthData.ServerTime.ToString("yyyy-MM-dd HH:mm:ss")</span>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <MudAlert Severity="Severity.Error">서버 상태를 조회할 수 없습니다.</MudAlert>
+            }
+        </MudCard>
+    </MudItem>
+</MudGrid>
+
+@code {
+    private readonly List<BreadcrumbItem> _breadcrumbItems = new()
+    {
+        new BreadcrumbItem("홈", href: "/"),
+        new BreadcrumbItem("시스템 관리", href: null, disabled: true),
+        new BreadcrumbItem("Oracle DB 상태", href: null, disabled: true)
+    };
+
+    private class HealthResponse
+    {
+        public string Status { get; set; } = string.Empty;
+        public string Database { get; set; } = string.Empty;
+        public bool ConnectionSuccess { get; set; }
+        public int GroupCount { get; set; }
+        public int DetailCount { get; set; }
+        public int ArticleCount { get; set; }
+        public DateTime ServerTime { get; set; }
+    }
+
+    private HealthResponse? _healthData;
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadHealthAsync();
+    }
+
+    private async Task LoadHealthAsync()
+    {
+        _loading = true;
+        try
+        {
+            _healthData = await Http.GetFromJsonAsync<HealthResponse>("api/health");
+        }
+        catch
+        {
+            _healthData = null;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

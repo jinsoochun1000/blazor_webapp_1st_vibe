@@ -1,0 +1,69 @@
+@inject IAuthClientService AuthService
+
+<MudThemeProvider Theme="_theme" @bind-IsDarkMode="_isDarkMode" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<Router AppAssembly="@typeof(App).Assembly">
+    <Found Context="routeData">
+        <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
+        <FocusOnNavigate RouteData="@routeData" />
+    </Found>
+    <NotFound>
+        <LayoutView Layout="@typeof(MainLayout)">
+            <MudContainer MaxWidth="MaxWidth.Medium" Class="mt-16 text-center">
+                <MudText Typo="Typo.h3" Color="Color.Error" GutterBottom="true">404 - 페이지를 찾을 수 없습니다.</MudText>
+                <MudText Typo="Typo.body1" Class="mb-6">요청하신 페이지가 존재하지 않거나 이동되었습니다.</MudText>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="/">메인 화면으로 돌아가기</MudButton>
+            </MudContainer>
+        </LayoutView>
+    </NotFound>
+</Router>
+
+@code {
+    private bool _isDarkMode = false;
+
+    private readonly MudTheme _theme = new MudTheme()
+    {
+        PaletteLight = new PaletteLight()
+        {
+            Primary = "#4f46e5", // Indigo 600
+            PrimaryContrastText = "#ffffff",
+            Secondary = "#06b6d4", // Cyan 500
+            AppbarBackground = "#1e1b4b", // Deep Indigo
+            AppbarText = "#ffffff",
+            Background = "#f8fafc",
+            Surface = "#ffffff",
+            DrawerBackground = "#ffffff",
+            DrawerText = "#1e293b",
+            Success = "#10b981",
+            Warning = "#f59e0b",
+            Error = "#ef4444",
+            Info = "#3b82f6"
+        },
+        PaletteDark = new PaletteDark()
+        {
+            Primary = "#6366f1",
+            PrimaryContrastText = "#ffffff",
+            Secondary = "#22d3ee",
+            AppbarBackground = "#0f172a", // Slate 900
+            AppbarText = "#f8fafc",
+            Background = "#0b0f19",
+            Surface = "#1e293b",
+            DrawerBackground = "#1e293b",
+            DrawerText = "#f8fafc",
+            Success = "#10b981",
+            Warning = "#f59e0b",
+            Error = "#ef4444",
+            Info = "#3b82f6"
+        },
+        Typography = new Typography()
+        {
+            Default = new DefaultTypography()
+            {
+                FontFamily = new[] { "Roboto", "Pretendard", "Segoe UI", "sans-serif" }
+            }
+        }
+    };
+}

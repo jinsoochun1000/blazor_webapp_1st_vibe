@@ -1,0 +1,72 @@
+<MudDialog>
+    <TitleContent>
+        <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                <MudChip T="string" Color="Color.Primary" Size="Size.Small" Variant="Variant.Filled">
+                    @Item.Category
+                </MudChip>
+                <MudText Typo="Typo.h6" Class="fw-bold">
+                    @Item.Title
+                </MudText>
+            </MudStack>
+        </MudStack>
+    </TitleContent>
+    <DialogContent>
+        <MudPaper Elevation="0" Class="pa-3 mb-4 rounded" Style="background-color: var(--mud-palette-background-grey);">
+            <MudGrid Spacing="2">
+                <MudItem xs="6" sm="3">
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">글 번호</MudText>
+                    <MudText Typo="Typo.body2" Class="fw-bold">#@Item.BoardId</MudText>
+                </MudItem>
+                <MudItem xs="6" sm="3">
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">작성자</MudText>
+                    <MudText Typo="Typo.body2" Class="fw-bold">@Item.WriterId</MudText>
+                </MudItem>
+                <MudItem xs="6" sm="3">
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">조회수</MudText>
+                    <MudText Typo="Typo.body2" Class="fw-bold">@Item.ViewCount 회</MudText>
+                </MudItem>
+                <MudItem xs="6" sm="3">
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">작성일시</MudText>
+                    <MudText Typo="Typo.body2">@Item.CreatedAt.ToString("yyyy-MM-dd HH:mm")</MudText>
+                </MudItem>
+                @if (Item.UpdatedAt.HasValue)
+                {
+                    <MudItem xs="12">
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">최종 수정일시: @Item.UpdatedAt.Value.ToString("yyyy-MM-dd HH:mm:ss")</MudText>
+                    </MudItem>
+                }
+            </MudGrid>
+        </MudPaper>
+
+        <MudDivider Class="mb-4" />
+
+        <div class="px-2" style="white-space: pre-wrap; line-height: 1.8; min-height: 180px; font-size: 0.95rem;">
+            @Item.Content
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete" OnClick="OnDelete">
+            삭제
+        </MudButton>
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Edit" OnClick="OnEdit">
+            수정
+        </MudButton>
+        <MudSpacer />
+        <MudButton Variant="Variant.Filled" Color="Color.Default" OnClick="Close">
+            닫기
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    [Parameter]
+    public BoardDetailDto Item { get; set; } = new();
+
+    private void Close() => MudDialog.Cancel();
+    private void OnEdit() => MudDialog.Close(DialogResult.Ok("edit"));
+    private void OnDelete() => MudDialog.Close(DialogResult.Ok("delete"));
+}

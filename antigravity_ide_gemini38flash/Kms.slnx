@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Kms.Client/Kms.Client.csproj" />
+    <Project Path="src/Kms.Server/Kms.Server.csproj" />
+    <Project Path="src/Kms.Shared/Kms.Shared.csproj" />
+  </Folder>
+</Solution>

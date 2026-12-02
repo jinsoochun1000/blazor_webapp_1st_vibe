@@ -1,0 +1,129 @@
+@inject ISnackbar Snackbar
+
+<MudDialog>
+    <TitleContent>
+        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+            <MudIcon Icon="@(Model.BoardId is > 0 ? Icons.Material.Filled.EditNote : Icons.Material.Filled.PostAdd)" Color="Color.Primary" />
+            <MudText Typo="Typo.h6" Class="fw-bold">
+                @(Model.BoardId is > 0 ? $"게시글 수정 (No. {Model.BoardId})" : "신규 게시글 작성 (TB_BOARD)")
+            </MudText>
+        </MudStack>
+    </TitleContent>
+    <DialogContent>
+        <MudForm @ref="_form" @bind-IsValid="_isValid">
+            <MudGrid Spacing="2">
+                <MudItem xs="12" sm="4">
+                    <MudSelect T="string"
+                               @bind-Value="Model.Category"
+                               Label="카테고리 (CATEGORY)"
+                               Variant="Variant.Outlined"
+                               Margin="Margin.Dense"
+                               Required="true"
+                               RequiredError="카테고리를 선택하세요.">
+                        @if (Categories.Count == 0)
+                        {
+                            <MudSelectItem Value="@("공지사항")">공지사항</MudSelectItem>
+                            <MudSelectItem Value="@("기술자료")">기술자료</MudSelectItem>
+                            <MudSelectItem Value="@("질문답변")">질문답변</MudSelectItem>
+                            <MudSelectItem Value="@("일반")">일반</MudSelectItem>
+                        }
+                        else
+                        {
+                            @foreach (var cat in Categories)
+                            {
+                                <MudSelectItem Value="@cat">@cat</MudSelectItem>
+                            }
+                        }
+                    </MudSelect>
+                </MudItem>
+
+                <MudItem xs="12" sm="8">
+                    <MudTextField @bind-Value="Model.WriterId"
+                                  Label="작성자 (WRITER_ID)"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense"
+                                  Required="true"
+                                  RequiredError="작성자 ID를 입력하세요."
+                                  ReadOnly="@(Model.BoardId is > 0)" />
+                </MudItem>
+
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="Model.Title"
+                                  Label="게시글 제목 (TITLE)"
+                                  Placeholder="제목을 입력하세요 (최대 200자)"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense"
+                                  MaxLength="200"
+                                  Required="true"
+                                  RequiredError="제목을 입력하세요." />
+                </MudItem>
+
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="Model.Content"
+                                  Label="본문 내용 (CONTENT)"
+                                  Placeholder="게시글 내용을 입력하세요..."
+                                  Variant="Variant.Outlined"
+                                  Lines="10"
+                                  Required="true"
+                                  RequiredError="내용을 입력하세요." />
+                </MudItem>
+            </MudGrid>
+        </MudForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Text" Color="Color.Default" OnClick="Cancel">
+            취소
+        </MudButton>
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.Save"
+                   Disabled="@(!_isValid || _isSaving)"
+                   OnClick="SubmitAsync">
+            @if (_isSaving)
+            {
+                <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
+                <span class="ms-2">저장 중...</span>
+            }
+            else
+            {
+                <span>@(Model.BoardId is > 0 ? "수정 완료" : "게시글 등록")</span>
+            }
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    [Parameter]
+    public BoardUpsertDto Model { get; set; } = new();
+
+    [Parameter]
+    public IReadOnlyList<string> Categories { get; set; } = [];
+
+    private MudForm? _form;
+    private bool _isValid;
+    private bool _isSaving;
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private async Task SubmitAsync()
+    {
+        if (_form is not null)
+        {
+            await _form.ValidateAsync();
+            if (!_isValid) return;
+        }
+
+        _isSaving = true;
+        try
+        {
+            MudDialog.Close(DialogResult.Ok(Model));
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+}

@@ -1,0 +1,207 @@
+@page "/kms/documents"
+@inject KmsDocClientService DocService
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<PageTitle>지식 문서 목록 - KMS 지식관리 시스템</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-2 mb-8">
+    <div class="d-flex align-center justify-space-between mb-4">
+        <div>
+            <div class="d-flex align-center">
+                <MudIcon Icon="@Icons.Material.Filled.Article" Color="Color.Primary" Size="Size.Large" Class="mr-2" />
+                <MudText Typo="Typo.h5" Class="font-weight-bold">지식 문서 탐색</MudText>
+            </div>
+            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-1">
+                사내 지식, 개발 가이드, 업무 매뉴얼 및 시스템 문서를 검색하고 열람합니다.
+            </MudText>
+        </div>
+        <MudButton Variant="Variant.Outlined"
+                   Color="Color.Default"
+                   StartIcon="@Icons.Material.Filled.Refresh"
+                   OnClick="LoadDocuments">
+            새로고침
+        </MudButton>
+    </div>
+
+    <MudCard Elevation="3" Class="rounded-lg mb-4">
+        <MudCardContent Class="pa-4">
+            <MudGrid Class="align-center">
+                <MudItem xs="12" sm="4" md="3">
+                    <MudSelect T="long?"
+                               Label="카테고리 선택"
+                               @bind-Value="_selectedCatId"
+                               @bind-Value:after="OnCategoryChanged"
+                               Variant="Variant.Outlined"
+                               Margin="Margin.Dense"
+                               Clearable="true">
+                        <MudSelectItem Value="@((long?)null)">전체 카테고리</MudSelectItem>
+                        @foreach (var cat in _categories)
+                        {
+                            <MudSelectItem Value="@((long?)cat.CatId)">@cat.CatNm (@cat.DocCount)</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12" sm="8" md="9">
+                    <MudTextField @bind-Value="_searchText"
+                                  Placeholder="문서 제목 또는 내용 검색..."
+                                  Adornment="Adornment.Start"
+                                  AdornmentIcon="@Icons.Material.Filled.Search"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense"
+                                  Clearable="true"
+                                  Immediate="true"
+                                  DebounceInterval="300"
+                                  OnDebounceIntervalElapsed="LoadDocuments" />
+                </MudItem>
+            </MudGrid>
+        </MudCardContent>
+    </MudCard>
+
+    <MudCard Elevation="3" Class="rounded-lg">
+        <MudCardContent Class="pa-0">
+            @if (_loading)
+            {
+                <div class="d-flex justify-center pa-12">
+                    <MudProgressCircular Color="Color.Primary" Indeterminate="true" />
+                </div>
+            }
+            else if (!_documents.Any())
+            {
+                <div class="text-center pa-12" style="color: #9E9E9E;">
+                    <MudIcon Icon="@Icons.Material.Filled.SearchOff" Size="Size.Large" Class="mb-2" Style="font-size: 3rem;" />
+                    <MudText Typo="Typo.h6">문서가 없습니다.</MudText>
+                    <MudText Typo="Typo.body2">다른 검색어나 카테고리를 선택해 보세요.</MudText>
+                </div>
+            }
+            else
+            {
+                <MudTable Items="@_documents"
+                          Hover="true"
+                          Dense="false"
+                          OnRowClick="@(args => { if (args.Item != null) _ = OpenDetailDialog(args.Item.DocId); })"
+                          T="KmsDocSummaryDto"
+                          Style="cursor: pointer;">
+                    <HeaderContent>
+                        <MudTh Style="width: 80px; text-align: center;">번호</MudTh>
+                        <MudTh Style="width: 140px;">문서번호</MudTh>
+                        <MudTh Style="width: 150px;">카테고리</MudTh>
+                        <MudTh>제목 / 요약</MudTh>
+                        <MudTh Style="width: 120px;">작성자</MudTh>
+                        <MudTh Style="width: 100px; text-align: center;">조회수</MudTh>
+                        <MudTh Style="width: 120px; text-align: center;">등록일자</MudTh>
+                        <MudTh Style="width: 100px; text-align: center;">상세보기</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd DataLabel="번호" Style="text-align: center; color: #757575;">
+                            @context.DocId
+                        </MudTd>
+                        <MudTd DataLabel="문서번호">
+                            <span style="font-family: monospace; font-size: 0.85rem; color: #455A64;">@context.DocNo</span>
+                        </MudTd>
+                        <MudTd DataLabel="카테고리">
+                            <MudChip T="string" Color="Color.Primary" Size="Size.Small" Variant="Variant.Outlined">
+                                @context.CatNm
+                            </MudChip>
+                        </MudTd>
+                        <MudTd DataLabel="제목 / 요약">
+                            <div class="font-weight-bold" style="font-size: 1rem; color: #1A237E;">
+                                @context.Title
+                            </div>
+                            @if (!string.IsNullOrEmpty(context.Summary))
+                            {
+                                <div class="mt-1" style="font-size: 0.85rem; color: #616161;">
+                                    @context.Summary
+                                </div>
+                            }
+                        </MudTd>
+                        <MudTd DataLabel="작성자">
+                            <div class="font-weight-medium">@context.WriterNm</div>
+                            <div style="font-size: 0.78rem; color: #757575;">ID: @context.WriterId</div>
+                        </MudTd>
+                        <MudTd DataLabel="조회수" Style="text-align: center;">
+                            <span style="font-size: 0.9rem; font-weight: 500;">@context.ViewCnt</span>
+                        </MudTd>
+                        <MudTd DataLabel="등록일자" Style="text-align: center; font-size: 0.85rem; color: #757575;">
+                            @context.RegDt.ToString("yyyy-MM-dd")
+                        </MudTd>
+                        <MudTd DataLabel="상세보기" Style="text-align: center;">
+                            <MudButton Variant="Variant.Outlined"
+                                       Color="Color.Primary"
+                                       Size="Size.Small"
+                                       OnClick="@(e => OpenDetailDialog(context.DocId))">
+                                열기
+                            </MudButton>
+                        </MudTd>
+                    </RowTemplate>
+                </MudTable>
+            }
+        </MudCardContent>
+    </MudCard>
+</MudContainer>
+
+@code {
+    private List<KmsDocSummaryDto> _documents = new();
+    private List<KmsCategoryDto> _categories = new();
+    private long? _selectedCatId;
+    private string _searchText = string.Empty;
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadCategories();
+        await LoadDocuments();
+    }
+
+    private async Task LoadCategories()
+    {
+        try
+        {
+            _categories = await DocService.GetCategoriesAsync();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"카테고리 로딩 실패: {ex.Message}", Severity.Warning);
+        }
+    }
+
+    private async Task OnCategoryChanged()
+    {
+        await LoadDocuments();
+    }
+
+    private async Task LoadDocuments()
+    {
+        _loading = true;
+        try
+        {
+            _documents = await DocService.GetDocumentsAsync(_selectedCatId, null, _searchText);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"문서 목록 로딩 실패: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task OpenDetailDialog(long docId)
+    {
+        var parameters = new DialogParameters
+        {
+            { "DocId", docId }
+        };
+
+        var options = new DialogOptions { CloseOnEscapeKey = true, MaxWidth = MaxWidth.Medium, FullWidth = true };
+        await DialogService.ShowAsync<Dialogs.DocDetailDialog>("지식 문서 상세", parameters, options);
+
+        var item = _documents.FirstOrDefault(d => d.DocId == docId);
+        if (item != null)
+        {
+            item.ViewCnt++;
+            StateHasChanged();
+        }
+    }
+}

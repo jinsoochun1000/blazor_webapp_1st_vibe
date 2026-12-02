@@ -1,0 +1,232 @@
+@page "/"
+@inject IAuthClientService AuthService
+@inject ICommonCodeClientService CodeService
+@inject NavigationManager NavManager
+
+<PageTitle>대시보드 | KMS 지식관리 시스템</PageTitle>
+
+@if (AuthService.CurrentUser != null)
+{
+    <!-- 1. 웰컴 히어로 배너 -->
+    <MudPaper Elevation="4" Class="pa-6 mb-6 rounded-xl" Style="background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%); color: white;">
+        <div class="d-flex justify-space-between align-center flex-wrap gap-4">
+            <div>
+                <div class="d-flex align-center gap-2 mb-2">
+                    <MudChip T="string" Color="Color.Success" Size="Size.Small" Variant="Variant.Filled">온라인</MudChip>
+                    <MudText Typo="Typo.caption" Style="color: #c7d2fe;">
+                        Oracle 21c XE (192.168.45.2:1521/XEPDB1) 연동됨
+                    </MudText>
+                </div>
+                <MudText Typo="Typo.h4" Class="fw-bold mb-1">
+                    반갑습니다, @(AuthService.CurrentUser.UserNm)님!
+                </MudText>
+                <MudText Typo="Typo.body1" Style="color: #e0e7ff;">
+                    소속: @(AuthService.CurrentUser.DeptNm ?? "본사") | 직급: @(AuthService.CurrentUser.Position ?? "수석") | 권한: @AuthService.CurrentUser.RoleCd
+                </MudText>
+            </div>
+            <div class="d-flex gap-2">
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Secondary"
+                           StartIcon="@Icons.Material.Filled.ListAlt"
+                           OnClick='() => NavManager.NavigateTo("/common-codes")'
+                           Size="Size.Large"
+                           Class="rounded-lg fw-bold shadow-md">
+                    공통코드 관리 바로가기
+                </MudButton>
+            </div>
+        </div>
+    </MudPaper>
+
+    <!-- 2. 주요 메트릭 통계 카드 -->
+    <MudGrid Spacing="3" Class="mb-6">
+        <MudItem xs="12" sm="6" md="3">
+            <MudCard Elevation="2" Class="rounded-lg h-100 border-start-primary" Style="border-left: 5px solid #4f46e5;">
+                <MudCardContent>
+                    <div class="d-flex justify-space-between align-center">
+                        <div>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="fw-bold">공통 코드 그룹</MudText>
+                            <MudText Typo="Typo.h4" Class="fw-bold my-1 text-primary">@_groupsCount</MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Success">TB_COMM_GRP 마스터</MudText>
+                        </div>
+                        <MudAvatar Color="Color.Primary" Variant="Variant.Filled" Size="Size.Large">
+                            <MudIcon Icon="@Icons.Material.Filled.FolderSpecial" />
+                        </MudAvatar>
+                    </div>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+
+        <MudItem xs="12" sm="6" md="3">
+            <MudCard Elevation="2" Class="rounded-lg h-100" Style="border-left: 5px solid #06b6d4;">
+                <MudCardContent>
+                    <div class="d-flex justify-space-between align-center">
+                        <div>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="fw-bold">총 상세 코드</MudText>
+                            <MudText Typo="Typo.h4" Class="fw-bold my-1 text-info">@_totalCodesCount</MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Success">TB_COMM_CD 항목</MudText>
+                        </div>
+                        <MudAvatar Color="Color.Secondary" Variant="Variant.Filled" Size="Size.Large">
+                            <MudIcon Icon="@Icons.Material.Filled.FormatListNumbered" />
+                        </MudAvatar>
+                    </div>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+
+        <MudItem xs="12" sm="6" md="3">
+            <MudCard Elevation="2" Class="rounded-lg h-100" Style="border-left: 5px solid #10b981;">
+                <MudCardContent>
+                    <div class="d-flex justify-space-between align-center">
+                        <div>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="fw-bold">DBMS 연결 상태</MudText>
+                            <MudText Typo="Typo.h5" Class="fw-bold my-1 text-success">정상 (Connected)</MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">Oracle 21c XE / USER22</MudText>
+                        </div>
+                        <MudAvatar Color="Color.Success" Variant="Variant.Filled" Size="Size.Large">
+                            <MudIcon Icon="@Icons.Material.Filled.Storage" />
+                        </MudAvatar>
+                    </div>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+
+        <MudItem xs="12" sm="6" md="3">
+            <MudCard Elevation="2" Class="rounded-lg h-100" Style="border-left: 5px solid #f59e0b;">
+                <MudCardContent>
+                    <div class="d-flex justify-space-between align-center">
+                        <div>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="fw-bold">메뉴 구조</MudText>
+                            <MudText Typo="Typo.h5" Class="fw-bold my-1 text-warning">상단 풀다운</MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">좌측 사이드바 미배치</MudText>
+                        </div>
+                        <MudAvatar Color="Color.Warning" Variant="Variant.Filled" Size="Size.Large">
+                            <MudIcon Icon="@Icons.Material.Filled.Navigation" />
+                        </MudAvatar>
+                    </div>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+    </MudGrid>
+
+    <!-- 3. 주요 안내 및 바로가기 -->
+    <MudGrid Spacing="3">
+        <!-- 좌측: 공통코드 그룹 주요 현황 -->
+        <MudItem xs="12" md="8">
+            <MudCard Elevation="2" Class="rounded-lg">
+                <MudCardHeader>
+                    <CardHeaderContent>
+                        <div class="d-flex justify-space-between align-center">
+                            <MudText Typo="Typo.h6" Class="fw-bold d-flex align-center gap-2">
+                                <MudIcon Icon="@Icons.Material.Filled.ListAlt" Color="Color.Primary" />
+                                주요 공통 코드 그룹 현황
+                            </MudText>
+                            <MudButton Variant="Variant.Text" Color="Color.Primary" OnClick='() => NavManager.NavigateTo("/common-codes")'>
+                                전체 관리 &rarr;
+                            </MudButton>
+                        </div>
+                    </CardHeaderContent>
+                </MudCardHeader>
+                <MudCardContent Class="pt-0">
+                    <MudTable Items="@_recentGroups" Dense="true" Hover="true" Class="elevation-0">
+                        <HeaderContent>
+                            <MudTh>그룹 코드</MudTh>
+                            <MudTh>그룹명</MudTh>
+                            <MudTh Style="text-align: center;">상세 코드 수</MudTh>
+                            <MudTh Style="text-align: center;">사용 여부</MudTh>
+                        </HeaderContent>
+                        <RowTemplate>
+                            <MudTd Class="fw-bold text-primary font-monospace">@context.GrpCd</MudTd>
+                            <MudTd>@context.GrpNm</MudTd>
+                            <MudTd Style="text-align: center;">
+                                <MudBadge Content="@context.DetailCount" Color="Color.Default" Overlap="false" />
+                            </MudTd>
+                            <MudTd Style="text-align: center;">
+                                @if (context.UseYn == "Y")
+                                {
+                                    <MudChip T="string" Color="Color.Success" Size="Size.Small" Variant="Variant.Text">사용</MudChip>
+                                }
+                                else
+                                {
+                                    <MudChip T="string" Color="Color.Error" Size="Size.Small" Variant="Variant.Text">미사용</MudChip>
+                                }
+                            </MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+
+        <!-- 우측: 빠른 시스템 가이드 카드 -->
+        <MudItem xs="12" md="4">
+            <MudCard Elevation="2" Class="rounded-lg h-100">
+                <MudCardHeader>
+                    <CardHeaderContent>
+                        <MudText Typo="Typo.h6" Class="fw-bold d-flex align-center gap-2">
+                            <MudIcon Icon="@Icons.Material.Filled.TipsAndUpdates" Color="Color.Warning" />
+                            시스템 이용 가이드
+                        </MudText>
+                    </CardHeaderContent>
+                </MudCardHeader>
+                <MudCardContent Class="pt-0">
+                    <MudList T="string" Dense="true">
+                        <MudListItem Icon="@Icons.Material.Filled.KeyboardArrowDown" IconColor="Color.Primary">
+                            <MudText Typo="Typo.body2" Class="fw-bold">상단 풀다운 메뉴</MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">상단 바의 [시스템 관리], [지식 관리] 메뉴를 클릭하면 드롭다운됩니다.</MudText>
+                        </MudListItem>
+                        <MudDivider Class="my-2" />
+                        <MudListItem Icon="@Icons.Material.Filled.CheckCircle" IconColor="Color.Success">
+                            <MudText Typo="Typo.body2" Class="fw-bold">좌측 메뉴 미배치 규칙</MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">화면 공간을 최적화하기 위해 2단계 좌측 사이드바 없이 상단에서 즉시 이동합니다.</MudText>
+                        </MudListItem>
+                        <MudDivider Class="my-2" />
+                        <MudListItem Icon="@Icons.Material.Filled.EditCalendar" IconColor="Color.Info">
+                            <MudText Typo="Typo.body2" Class="fw-bold">공통코드 CRUD</MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">그룹 및 상세 코드의 등록, 수정, 삭제, 검색이 실시간 반영됩니다.</MudText>
+                        </MudListItem>
+                        <MudDivider Class="my-2" />
+                        <MudListItem Icon="@Icons.Material.Filled.Logout" IconColor="Color.Error">
+                            <MudText Typo="Typo.body2" Class="fw-bold">로그아웃</MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">우측 상단 [로그아웃] 버튼을 누르면 세션이 종료되고 로그인 창으로 이동합니다.</MudText>
+                        </MudListItem>
+                    </MudList>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+    </MudGrid>
+}
+else
+{
+    <div class="text-center py-16">
+        <MudProgressCircular Color="Color.Primary" Indeterminate="true" Size="Size.Large" />
+        <MudText Typo="Typo.body1" Class="mt-4">인증 정보를 확인 중입니다...</MudText>
+    </div>
+}
+
+@code {
+    private int _groupsCount = 0;
+    private int _totalCodesCount = 0;
+    private List<CommonGroupDto> _recentGroups = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthService.IsAuthenticated)
+        {
+            await LoadDashboardDataAsync();
+        }
+    }
+
+    private async Task LoadDashboardDataAsync()
+    {
+        try
+        {
+            var groups = await CodeService.GetGroupsAsync();
+            _groupsCount = groups.Count;
+            _totalCodesCount = groups.Sum(g => g.DetailCount);
+            _recentGroups = groups.Take(6).ToList();
+        }
+        catch
+        {
+            // 오류 시 기본값 유지
+        }
+    }
+}

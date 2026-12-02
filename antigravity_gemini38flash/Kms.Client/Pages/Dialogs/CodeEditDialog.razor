@@ -1,0 +1,219 @@
+@inject CommonCodeClientService CodeService
+@inject ISnackbar Snackbar
+
+<MudDialog>
+    <TitleContent>
+        <div class="d-flex align-center">
+            <MudIcon Icon="@(IsEdit ? Icons.Material.Filled.Edit : Icons.Material.Filled.AddCircle)" Color="Color.Secondary" Class="mr-2" />
+            <MudText Typo="Typo.h6">@(IsEdit ? "상세 코드 수정" : "신규 상세 코드 등록")</MudText>
+        </div>
+    </TitleContent>
+    <DialogContent>
+        <EditForm Model="@Model" OnValidSubmit="Save">
+            <DataAnnotationsValidator />
+
+            <MudTextField Value="@GrpCd"
+                          Label="소속 그룹 코드 (GRP_CD)"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense"
+                          Class="mb-3"
+                          Disabled="true" />
+
+            <MudGrid>
+                <MudItem xs="12" sm="6">
+                    <MudTextField @bind-Value="Model.CdId"
+                                  Label="코드 ID (CD_ID)"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense"
+                                  Disabled="@IsEdit"
+                                  Required="true"
+                                  HelperText="@(IsEdit ? "코드 ID는 변경할 수 없습니다." : "영문 대문자, 숫자 (예: 01, ACTIVE)")" />
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudTextField @bind-Value="Model.CdNm"
+                                  Label="코드 명 (CD_NM)"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense"
+                                  Required="true"
+                                  HelperText="표시할 코드 한글명" />
+                </MudItem>
+            </MudGrid>
+
+            <MudGrid Class="mt-2">
+                <MudItem xs="12" sm="6">
+                    <MudTextField @bind-Value="Model.CdEngNm"
+                                  Label="영문 코드명 (CD_ENG_NM)"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense" />
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudNumericField @bind-Value="Model.DispOrd"
+                                     Label="정렬 순서 (DISP_ORD)"
+                                     Variant="Variant.Outlined"
+                                     Margin="Margin.Dense"
+                                     Min="1"
+                                     Max="9999" />
+                </MudItem>
+            </MudGrid>
+
+            <MudTextField @bind-Value="Model.CdDesc"
+                          Label="코드 설명 (CD_DESC)"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense"
+                          Lines="2"
+                          Class="mt-3 mb-3" />
+
+            <MudGrid>
+                <MudItem xs="12" sm="6">
+                    <MudTextField @bind-Value="Model.Attr1"
+                                  Label="추가 속성 1 (ATTR1)"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense" />
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudTextField @bind-Value="Model.Attr2"
+                                  Label="추가 속성 2 (ATTR2)"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense" />
+                </MudItem>
+            </MudGrid>
+
+            <MudSwitch @bind-Value="IsActive"
+                       Color="Color.Success"
+                       Class="mt-3"
+                       Label="@(IsActive ? "사용 (Y)" : "미사용 (N)")" />
+        </EditForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">취소</MudButton>
+        <MudButton Color="Color.Secondary"
+                   Variant="Variant.Filled"
+                   OnClick="Save"
+                   Disabled="@_saving">
+            @if (_saving)
+            {
+                <MudProgressCircular Class="ms-n1 mr-1" Size="Size.Small" Indeterminate="true" />
+                <span>저장 중...</span>
+            }
+            else
+            {
+                <span>저장</span>
+            }
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public string GrpCd { get; set; } = string.Empty;
+
+    [Parameter]
+    public CommonCodeDto? CodeData { get; set; }
+
+    public bool IsEdit => CodeData != null && !string.IsNullOrEmpty(CodeData.CdId);
+
+    public CreateCommonCodeDto Model { get; set; } = new();
+
+    private bool IsActive
+    {
+        get => Model.UseYn == "Y";
+        set => Model.UseYn = value ? "Y" : "N";
+    }
+
+    private bool _saving = false;
+
+    protected override void OnInitialized()
+    {
+        if (CodeData != null)
+        {
+            Model = new CreateCommonCodeDto
+            {
+                GrpCd = CodeData.GrpCd,
+                CdId = CodeData.CdId,
+                CdNm = CodeData.CdNm,
+                CdEngNm = CodeData.CdEngNm,
+                CdDesc = CodeData.CdDesc,
+                DispOrd = CodeData.DispOrd,
+                UseYn = CodeData.UseYn ?? "Y",
+                Attr1 = CodeData.Attr1,
+                Attr2 = CodeData.Attr2
+            };
+        }
+        else
+        {
+            Model = new CreateCommonCodeDto
+            {
+                GrpCd = GrpCd,
+                DispOrd = 10,
+                UseYn = "Y"
+            };
+        }
+    }
+
+    private async Task Save()
+    {
+        if (string.IsNullOrWhiteSpace(Model.CdId) || string.IsNullOrWhiteSpace(Model.CdNm))
+        {
+            Snackbar.Add("코드 ID와 코드 명은 필수 입력 항목입니다.", Severity.Warning);
+            return;
+        }
+
+        _saving = true;
+
+        try
+        {
+            if (IsEdit)
+            {
+                var updateDto = new UpdateCommonCodeDto
+                {
+                    CdNm = Model.CdNm,
+                    CdEngNm = Model.CdEngNm,
+                    CdDesc = Model.CdDesc,
+                    DispOrd = Model.DispOrd,
+                    UseYn = Model.UseYn,
+                    Attr1 = Model.Attr1,
+                    Attr2 = Model.Attr2
+                };
+
+                var res = await CodeService.UpdateCodeAsync(GrpCd, Model.CdId, updateDto);
+                if (res != null && res.Success)
+                {
+                    Snackbar.Add("상세 코드가 성공적으로 수정되었습니다.", Severity.Success);
+                    MudDialog.Close(DialogResult.Ok(true));
+                }
+                else
+                {
+                    Snackbar.Add(res?.Message ?? "수정에 실패했습니다.", Severity.Error);
+                }
+            }
+            else
+            {
+                Model.GrpCd = GrpCd;
+                Model.CdId = Model.CdId.Trim().ToUpperInvariant();
+                var res = await CodeService.CreateCodeAsync(Model);
+                if (res != null && res.Success)
+                {
+                    Snackbar.Add("신규 상세 코드가 등록되었습니다.", Severity.Success);
+                    MudDialog.Close(DialogResult.Ok(true));
+                }
+                else
+                {
+                    Snackbar.Add(res?.Message ?? "등록에 실패했습니다.", Severity.Error);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"처리 중 오류 발생: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+}

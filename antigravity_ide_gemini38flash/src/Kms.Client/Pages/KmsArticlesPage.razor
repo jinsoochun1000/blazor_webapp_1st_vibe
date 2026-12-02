@@ -1,0 +1,238 @@
+@page "/kms/articles"
+@inject ICommonCodeApiClient ApiClient
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<PageTitle>지식 목록 및 검색 | KMS 지식관리 시스템</PageTitle>
+
+<div class="d-flex flex-column mb-6">
+    <MudBreadcrumbs Items="_breadcrumbItems" Class="pa-0 mb-2" Separator="›" />
+    <div class="d-flex flex-column flex-md-row justify-space-between align-start align-md-center gap-4">
+        <div>
+            <div class="d-flex align-center gap-3">
+                <MudIcon Icon="@Icons.Material.Filled.AutoStories" Size="Size.Large" Color="Color.Primary" />
+                <div>
+                    <MudText Typo="Typo.h5" Style="font-weight: 800; letter-spacing: -0.5px;">
+                        지식 아티클 목록 및 검색
+                    </MudText>
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">
+                        공통코드(지식 카테고리, 문서 유형, 보안 등급)를 기반으로 전사 지식을 분류하고 검색합니다.
+                    </MudText>
+                </div>
+            </div>
+        </div>
+
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.PostAdd"
+                   OnClick="@OpenCreateArticleAlert"
+                   Class="rounded-lg">
+            + 새 지식 등록
+        </MudButton>
+    </div>
+</div>
+
+<!-- 검색 필터 툴바 -->
+<MudCard Elevation="2" Class="rounded-xl mb-6 pa-4">
+    <MudGrid Spacing="2" Class="align-center">
+        <MudItem xs="12" sm="5">
+            <MudTextField T="string"
+                          @bind-Value="_keyword"
+                          Placeholder="지식 제목, 내용 또는 태그 검색..."
+                          Adornment="Adornment.Start"
+                          AdornmentIcon="@Icons.Material.Filled.Search"
+                          Immediate="true"
+                          OnKeyUp="@HandleSearchKeyUp"
+                          Clearable="true"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense" />
+        </MudItem>
+        <MudItem xs="12" sm="3">
+            <MudSelect T="string"
+                       Label="카테고리 (공통코드)"
+                       @bind-Value="_selectedCategory"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense"
+                       SelectedValuesChanged="@OnCategoryChanged">
+                <MudSelectItem Value="@("")">전체 카테고리</MudSelectItem>
+                @foreach (var cat in _categories)
+                {
+                    <MudSelectItem Value="@cat.Code">@cat.CodeName</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+        <MudItem xs="12" sm="4" Class="d-flex justify-end gap-2">
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.Search"
+                       OnClick="@SearchAsync"
+                       Class="rounded-lg">
+                검색
+            </MudButton>
+            <MudButton Variant="Variant.Outlined"
+                       Color="Color.Default"
+                       StartIcon="@Icons.Material.Filled.RestartAlt"
+                       OnClick="@ResetFiltersAsync"
+                       Class="rounded-lg">
+                초기화
+            </MudButton>
+        </MudItem>
+    </MudGrid>
+</MudCard>
+
+<!-- 지식 아티클 리스트 -->
+@if (_loading)
+{
+    <div class="pa-12 text-center">
+        <MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" />
+        <MudText Typo="Typo.body2" Class="mt-3">지식 데이터를 불러오고 있습니다...</MudText>
+    </div>
+}
+else if (!_articles.Any())
+{
+    <MudCard Elevation="1" Class="rounded-xl pa-12 text-center">
+        <MudIcon Icon="@Icons.Material.Filled.FindInPage" Size="Size.Large" Style="font-size: 48px; color: #94a3b8;" />
+        <MudText Typo="Typo.h6" Style="font-weight: 600;" Class="mt-3">일치하는 지식 아티클이 없습니다.</MudText>
+        <MudText Typo="Typo.body2" Color="Color.Secondary">검색어나 카테고리 필터를 변경해보세요.</MudText>
+    </MudCard>
+}
+else
+{
+    <MudGrid Spacing="3">
+        @foreach (var article in _articles)
+        {
+            <MudItem xs="12">
+                <MudCard Elevation="2" Class="rounded-xl kms-article-card pa-4">
+                    <div class="d-flex flex-column gap-2">
+                        <div class="d-flex align-center gap-2 flex-wrap">
+                            <MudChip T="string" Color="Color.Primary" Size="Size.Small" Variant="Variant.Filled">
+                                @article.CategoryName
+                            </MudChip>
+                            <MudChip T="string" Color="Color.Secondary" Size="Size.Small" Variant="Variant.Outlined">
+                                @article.DocTypeName
+                            </MudChip>
+                            <MudChip T="string" Color="Color.Default" Size="Size.Small" Variant="Variant.Text">
+                                보안: @article.SecurityLevelName
+                            </MudChip>
+                            <MudSpacer />
+                            <div class="d-flex align-center gap-3" style="font-size: 12px; color: #94a3b8;">
+                                <span><MudIcon Icon="@Icons.Material.Filled.Person" Size="Size.Small" Class="mr-1" />@article.CreatedBy</span>
+                                <span><MudIcon Icon="@Icons.Material.Filled.Visibility" Size="Size.Small" Class="mr-1" />@article.ViewCount</span>
+                                <span><MudIcon Icon="@Icons.Material.Filled.AccessTime" Size="Size.Small" Class="mr-1" />@article.CreatedAt.ToString("yyyy-MM-dd")</span>
+                            </div>
+                        </div>
+
+                        <MudText Typo="Typo.h6" Style="font-weight: 700; color: #1e293b;" Class="mt-1">
+                            @article.Title
+                        </MudText>
+
+                        <MudText Typo="Typo.body2" Style="color: #475569; line-height: 1.6;">
+                            @article.Content
+                        </MudText>
+
+                        @if (!string.IsNullOrWhiteSpace(article.Tags))
+                        {
+                            <div class="d-flex align-center gap-1 mt-2 flex-wrap">
+                                <MudIcon Icon="@Icons.Material.Filled.LocalOffer" Size="Size.Small" Style="color: #94a3b8;" />
+                                @foreach (var tag in article.Tags.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+                                {
+                                    <span class="kms-tag">#@tag</span>
+                                }
+                            </div>
+                        }
+                    </div>
+                </MudCard>
+            </MudItem>
+        }
+    </MudGrid>
+}
+
+<style>
+    .kms-article-card {
+        border: 1px solid rgba(0, 0, 0, 0.06);
+        background: var(--mud-palette-surface);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .kms-article-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.1) !important;
+    }
+    .kms-tag {
+        font-size: 11px;
+        background: rgba(37, 99, 235, 0.08);
+        color: #2563eb;
+        padding: 2px 8px;
+        border-radius: 9999px;
+        font-weight: 500;
+    }
+</style>
+
+@code {
+    [SupplyParameterFromQuery]
+    private string? Category { get; set; }
+
+    private readonly List<BreadcrumbItem> _breadcrumbItems = new()
+    {
+        new BreadcrumbItem("홈", href: "/"),
+        new BreadcrumbItem("지식관리", href: null, disabled: true),
+        new BreadcrumbItem("지식 목록 및 검색", href: null, disabled: true)
+    };
+
+    private List<KmsArticleDto> _articles = new();
+    private List<CodeDetailDto> _categories = new();
+    private bool _loading;
+    private string? _keyword;
+    private string _selectedCategory = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // 공통코드 KMS_CATEGORY 로드
+        _categories = await ApiClient.GetLookupCodesAsync("KMS_CATEGORY");
+
+        if (!string.IsNullOrWhiteSpace(Category))
+        {
+            _selectedCategory = Category;
+        }
+
+        await SearchAsync();
+    }
+
+    private async Task SearchAsync()
+    {
+        _loading = true;
+        try
+        {
+            _articles = await ApiClient.GetArticlesAsync(_selectedCategory, _keyword);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task OnCategoryChanged(IEnumerable<string> values)
+    {
+        _selectedCategory = values.FirstOrDefault() ?? string.Empty;
+        await SearchAsync();
+    }
+
+    private async Task HandleSearchKeyUp(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await SearchAsync();
+        }
+    }
+
+    private async Task ResetFiltersAsync()
+    {
+        _keyword = string.Empty;
+        _selectedCategory = string.Empty;
+        await SearchAsync();
+    }
+
+    private void OpenCreateArticleAlert()
+    {
+        Snackbar.Add("지식 아티클 등록 기능은 추후 확장 모듈에서 지원될 예정입니다.", Severity.Info);
+    }
+}

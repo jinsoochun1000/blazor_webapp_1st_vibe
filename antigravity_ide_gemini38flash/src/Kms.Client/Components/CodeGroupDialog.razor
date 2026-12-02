@@ -1,0 +1,191 @@
+@inject ICommonCodeApiClient ApiClient
+@inject ISnackbar Snackbar
+
+<MudDialog>
+    <TitleContent>
+        <div class="d-flex align-center gap-2">
+            <MudIcon Icon="@(IsEdit ? Icons.Material.Filled.EditNote : Icons.Material.Filled.AddBox)" Color="Color.Primary" />
+            <MudText Typo="Typo.h6" Style="font-weight: 700;">
+                @(IsEdit ? "공통코드 그룹 수정" : "신규 공통코드 그룹 등록")
+            </MudText>
+        </div>
+    </TitleContent>
+    <DialogContent>
+        <MudForm @ref="_form" @bind-IsValid="_isValid">
+            <MudGrid Spacing="2">
+                <MudItem xs="12" sm="6">
+                    <MudTextField T="string"
+                                  Label="그룹 코드 (ID)"
+                                  @bind-Value="Model.GroupId"
+                                  Required="true"
+                                  RequiredError="그룹 코드는 필수입니다."
+                                  Disabled="IsEdit"
+                                  HelperText="@(IsEdit ? "그룹 코드는 수정할 수 없습니다." : "영문 대문자, 숫자, _ 권장 (예: DOC_TYPE)")"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense" />
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudTextField T="string"
+                                  Label="그룹명"
+                                  @bind-Value="Model.GroupName"
+                                  Required="true"
+                                  RequiredError="그룹명은 필수입니다."
+                                  HelperText="식별하기 쉬운 한글/영문 그룹명"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense" />
+                </MudItem>
+                <MudItem xs="12">
+                    <MudTextField T="string"
+                                  Label="그룹 설명"
+                                  @bind-Value="Model.Description"
+                                  Lines="3"
+                                  HelperText="코드 그룹의 용도 및 분류 목적을 기록합니다."
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense" />
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudNumericField T="int"
+                                     Label="정렬 순서"
+                                     @bind-Value="Model.SortOrder"
+                                     Min="0"
+                                     Max="9999"
+                                     Variant="Variant.Outlined"
+                                     Margin="Margin.Dense" />
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudSelect T="string"
+                               Label="사용 여부"
+                               @bind-Value="Model.UseYn"
+                               Variant="Variant.Outlined"
+                               Margin="Margin.Dense">
+                        <MudSelectItem Value="@("Y")">
+                            <div class="d-flex align-center gap-1">
+                                <MudBadge Dot="true" Color="Color.Success" />
+                                <span>사용 (Y)</span>
+                            </div>
+                        </MudSelectItem>
+                        <MudSelectItem Value="@("N")">
+                            <div class="d-flex align-center gap-1">
+                                <MudBadge Dot="true" Color="Color.Error" />
+                                <span>미사용 (N)</span>
+                            </div>
+                        </MudSelectItem>
+                    </MudSelect>
+                </MudItem>
+            </MudGrid>
+        </MudForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" Variant="Variant.Text">취소</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Submit" Disabled="@_saving">
+            @if (_saving)
+            {
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                <span>저장 중...</span>
+            }
+            else
+            {
+                <span>저장</span>
+            }
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    [Parameter]
+    public bool IsEdit { get; set; }
+
+    [Parameter]
+    public CodeGroupDto? ExistingGroup { get; set; }
+
+    private MudForm _form = null!;
+    private bool _isValid;
+    private bool _saving;
+
+    public class GroupFormModel
+    {
+        public string GroupId { get; set; } = string.Empty;
+        public string GroupName { get; set; } = string.Empty;
+        public string? Description { get; set; }
+        public string UseYn { get; set; } = "Y";
+        public int SortOrder { get; set; } = 0;
+    }
+
+    private GroupFormModel Model { get; set; } = new();
+
+    protected override void OnInitialized()
+    {
+        if (IsEdit && ExistingGroup != null)
+        {
+            Model = new GroupFormModel
+            {
+                GroupId = ExistingGroup.GroupId,
+                GroupName = ExistingGroup.GroupName,
+                Description = ExistingGroup.Description,
+                UseYn = ExistingGroup.UseYn,
+                SortOrder = ExistingGroup.SortOrder
+            };
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private async Task Submit()
+    {
+        await _form.ValidateAsync();
+        if (!_isValid) return;
+
+        _saving = true;
+        try
+        {
+            if (IsEdit)
+            {
+                var updateDto = new UpdateCodeGroupDto
+                {
+                    GroupName = Model.GroupName,
+                    Description = Model.Description,
+                    UseYn = Model.UseYn,
+                    SortOrder = Model.SortOrder
+                };
+                var res = await ApiClient.UpdateCodeGroupAsync(Model.GroupId, updateDto);
+                if (res.Success)
+                {
+                    Snackbar.Add(res.Message, Severity.Success);
+                    MudDialog.Close(DialogResult.Ok(res.Data));
+                }
+                else
+                {
+                    Snackbar.Add(res.Message, Severity.Error);
+                }
+            }
+            else
+            {
+                var createDto = new CreateCodeGroupDto
+                {
+                    GroupId = Model.GroupId.Trim().ToUpper(),
+                    GroupName = Model.GroupName,
+                    Description = Model.Description,
+                    UseYn = Model.UseYn,
+                    SortOrder = Model.SortOrder
+                };
+                var res = await ApiClient.CreateCodeGroupAsync(createDto);
+                if (res.Success)
+                {
+                    Snackbar.Add(res.Message, Severity.Success);
+                    MudDialog.Close(DialogResult.Ok(res.Data));
+                }
+                else
+                {
+                    Snackbar.Add(res.Message, Severity.Error);
+                }
+            }
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

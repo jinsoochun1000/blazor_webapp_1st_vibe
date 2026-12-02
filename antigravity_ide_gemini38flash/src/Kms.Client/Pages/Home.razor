@@ -1,0 +1,283 @@
+@page "/"
+@inject ICommonCodeApiClient ApiClient
+@inject NavigationManager Navigation
+
+<PageTitle>대시보드 | KMS 지식관리 시스템</PageTitle>
+
+<!-- 대시보드 히어로 배너 -->
+<div class="kms-hero-banner mb-6 pa-6 rounded-xl">
+    <div class="d-flex flex-column flex-md-row justify-space-between align-start align-md-center gap-4">
+        <div>
+            <div class="d-flex align-center gap-2 mb-2">
+                <MudChip T="string" Color="Color.Primary" Size="Size.Small" Variant="Variant.Filled">KMS Enterprise v1.0</MudChip>
+                <MudChip T="string" Color="Color.Success" Size="Size.Small" Variant="Variant.Filled">Oracle 21c XE 연동</MudChip>
+            </div>
+            <MudText Typo="Typo.h4" Style="font-weight: 800; letter-spacing: -0.5px; color: #ffffff;">
+                지식관리 시스템 (KMS) 포털
+            </MudText>
+            <MudText Typo="Typo.body1" Style="color: #cbd5e1;" Class="mt-1">
+                조직의 지식 자산을 체계적으로 축적하고, 표준 공통코드를 기반으로 유연하게 관리합니다.
+            </MudText>
+        </div>
+        <div class="d-flex align-center gap-3">
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       Size="Size.Large"
+                       StartIcon="@Icons.Material.Filled.Code"
+                       OnClick="@(() => Navigation.NavigateTo("/system/common-codes"))"
+                       Class="rounded-lg shadow-sm">
+                공통코드 관리 바로가기
+            </MudButton>
+            <MudButton Variant="Variant.Outlined"
+                       Color="Color.Default"
+                       Size="Size.Large"
+                       StartIcon="@Icons.Material.Filled.Article"
+                       OnClick="@(() => Navigation.NavigateTo("/kms/articles"))"
+                       Class="rounded-lg"
+                       Style="color: #ffffff; border-color: rgba(255, 255, 255, 0.3);">
+                지식 탐색
+            </MudButton>
+        </div>
+    </div>
+</div>
+
+<!-- 주요 KPI 통계 카드 -->
+<MudGrid Spacing="3" Class="mb-6">
+    <MudItem xs="12" sm="6" md="3">
+        <MudCard Elevation="2" Class="rounded-xl kms-kpi-card">
+            <MudCardContent Class="d-flex align-center justify-space-between pa-4">
+                <div>
+                    <MudText Typo="Typo.caption" Color="Color.Secondary" Style="font-weight: 600;">공통코드 그룹</MudText>
+                    <MudText Typo="Typo.h4" Style="font-weight: 800; color: #2563eb;" Class="my-1">@_groupCount</MudText>
+                    <MudText Typo="Typo.caption" Style="color: #10b981;">● 마스터 분류 기준</MudText>
+                </div>
+                <div class="kms-kpi-icon" style="background: rgba(37, 99, 235, 0.1); color: #2563eb;">
+                    <MudIcon Icon="@Icons.Material.Filled.FolderSpecial" Size="Size.Large" />
+                </div>
+            </MudCardContent>
+        </MudCard>
+    </MudItem>
+
+    <MudItem xs="12" sm="6" md="3">
+        <MudCard Elevation="2" Class="rounded-xl kms-kpi-card">
+            <MudCardContent Class="d-flex align-center justify-space-between pa-4">
+                <div>
+                    <MudText Typo="Typo.caption" Color="Color.Secondary" Style="font-weight: 600;">상세 코드 항목</MudText>
+                    <MudText Typo="Typo.h4" Style="font-weight: 800; color: #4f46e5;" Class="my-1">@_detailCount</MudText>
+                    <MudText Typo="Typo.caption" Style="color: #6366f1;">● 전사 코드 매핑</MudText>
+                </div>
+                <div class="kms-kpi-icon" style="background: rgba(79, 70, 229, 0.1); color: #4f46e5;">
+                    <MudIcon Icon="@Icons.Material.Filled.ListAlt" Size="Size.Large" />
+                </div>
+            </MudCardContent>
+        </MudCard>
+    </MudItem>
+
+    <MudItem xs="12" sm="6" md="3">
+        <MudCard Elevation="2" Class="rounded-xl kms-kpi-card">
+            <MudCardContent Class="d-flex align-center justify-space-between pa-4">
+                <div>
+                    <MudText Typo="Typo.caption" Color="Color.Secondary" Style="font-weight: 600;">지식 아티클</MudText>
+                    <MudText Typo="Typo.h4" Style="font-weight: 800; color: #0d9488;" Class="my-1">@_articleCount</MudText>
+                    <MudText Typo="Typo.caption" Style="color: #0d9488;">● 축적된 기술 가이드</MudText>
+                </div>
+                <div class="kms-kpi-icon" style="background: rgba(13, 148, 136, 0.1); color: #0d9488;">
+                    <MudIcon Icon="@Icons.Material.Filled.AutoStories" Size="Size.Large" />
+                </div>
+            </MudCardContent>
+        </MudCard>
+    </MudItem>
+
+    <MudItem xs="12" sm="6" md="3">
+        <MudCard Elevation="2" Class="rounded-xl kms-kpi-card">
+            <MudCardContent Class="d-flex align-center justify-space-between pa-4">
+                <div>
+                    <MudText Typo="Typo.caption" Color="Color.Secondary" Style="font-weight: 600;">DBMS 엔진</MudText>
+                    <MudText Typo="Typo.h5" Style="font-weight: 800; color: #ea580c;" Class="my-2">Oracle 21c</MudText>
+                    <MudText Typo="Typo.caption" Style="color: #10b981;">● XEPDB1 정상 가동</MudText>
+                </div>
+                <div class="kms-kpi-icon" style="background: rgba(234, 88, 12, 0.1); color: #ea580c;">
+                    <MudIcon Icon="@Icons.Material.Filled.Storage" Size="Size.Large" />
+                </div>
+            </MudCardContent>
+        </MudCard>
+    </MudItem>
+</MudGrid>
+
+<!-- 하단 섹션: 최근 지식 아티클 및 공통코드 카테고리 -->
+<MudGrid Spacing="3">
+    <!-- 최근 지식 아티클 목록 -->
+    <MudItem xs="12" md="8">
+        <MudCard Elevation="2" Class="rounded-xl kms-card">
+            <MudCardHeader>
+                <CardHeaderAvatar>
+                    <MudAvatar Color="Color.Primary" Size="Size.Small" Variant="Variant.Outlined">
+                        <MudIcon Icon="@Icons.Material.Filled.Description" Size="Size.Small" />
+                    </MudAvatar>
+                </CardHeaderAvatar>
+                <CardHeaderContent>
+                    <MudText Typo="Typo.subtitle1" Style="font-weight: 700;">최근 등록된 지식 아티클</MudText>
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">공통코드(지식분류, 문서유형, 보안등급)와 연동된 실시간 데이터</MudText>
+                </CardHeaderContent>
+                <CardHeaderActions>
+                    <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" EndIcon="@Icons.Material.Filled.ArrowForward" OnClick="@(() => Navigation.NavigateTo("/kms/articles"))">
+                        전체보기
+                    </MudButton>
+                </CardHeaderActions>
+            </MudCardHeader>
+            <MudCardContent Class="pt-0">
+                @if (_articles == null)
+                {
+                    <div class="pa-4 text-center">
+                        <MudProgressCircular Indeterminate="true" Size="Size.Small" />
+                    </div>
+                }
+                else
+                {
+                    <MudList T="string" Dense="false">
+                        @foreach (var art in _articles)
+                        {
+                            <MudListItem T="string" Class="py-3 px-3 rounded-lg kms-article-item cursor-pointer mb-2" OnClick="@(() => Navigation.NavigateTo("/kms/articles"))">
+                                <div class="d-flex flex-column gap-1">
+                                    <div class="d-flex align-center gap-2 flex-wrap">
+                                        <MudChip T="string" Color="Color.Primary" Size="Size.Small" Variant="Variant.Filled" Style="height: 20px; font-size: 11px;">
+                                            @art.CategoryName
+                                        </MudChip>
+                                        <MudChip T="string" Color="Color.Secondary" Size="Size.Small" Variant="Variant.Outlined" Style="height: 20px; font-size: 11px;">
+                                            @art.DocTypeName
+                                        </MudChip>
+                                        <MudChip T="string" Color="Color.Default" Size="Size.Small" Variant="Variant.Text" Style="height: 20px; font-size: 11px;">
+                                            @art.SecurityLevelName
+                                        </MudChip>
+                                        <MudSpacer />
+                                        <span style="font-size: 11px; color: #94a3b8;">@art.CreatedAt.ToString("yyyy-MM-dd")</span>
+                                    </div>
+                                    <MudText Typo="Typo.subtitle2" Style="font-weight: 700;">
+                                        @art.Title
+                                    </MudText>
+                                    <MudText Typo="Typo.body2" Color="Color.Secondary" Class="text-truncate">
+                                        @art.Content
+                                    </MudText>
+                                </div>
+                            </MudListItem>
+                        }
+                    </MudList>
+                }
+            </MudCardContent>
+        </MudCard>
+    </MudItem>
+
+    <!-- 우측: 기준 코드 및 시스템 정보 -->
+    <MudItem xs="12" md="4">
+        <MudCard Elevation="2" Class="rounded-xl kms-card mb-4">
+            <MudCardHeader>
+                <CardHeaderAvatar>
+                    <MudAvatar Color="Color.Secondary" Size="Size.Small" Variant="Variant.Outlined">
+                        <MudIcon Icon="@Icons.Material.Filled.Category" Size="Size.Small" />
+                    </MudAvatar>
+                </CardHeaderAvatar>
+                <CardHeaderContent>
+                    <MudText Typo="Typo.subtitle1" Style="font-weight: 700;">등록된 공통코드 그룹</MudText>
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">SYS_CODE_GROUP</MudText>
+                </CardHeaderContent>
+            </MudCardHeader>
+            <MudCardContent Class="pt-0">
+                <div class="d-flex flex-column gap-2">
+                    @foreach (var g in _groups)
+                    {
+                        <div class="d-flex justify-space-between align-center pa-2 rounded-lg" style="background: rgba(0, 0, 0, 0.02); border: 1px solid rgba(0, 0, 0, 0.04);">
+                            <div>
+                                <span style="font-weight: 700; font-family: monospace; font-size: 13px; color: #2563eb;">@g.GroupId</span>
+                                <div style="font-size: 12px; color: #475569;">@g.GroupName</div>
+                            </div>
+                            <MudChip T="string" Size="Size.Small" Color="Color.Default" Variant="Variant.Outlined">
+                                @g.DetailCount 개
+                            </MudChip>
+                        </div>
+                    }
+                </div>
+                <div class="mt-4">
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Primary"
+                               FullWidth="true"
+                               StartIcon="@Icons.Material.Filled.Settings"
+                               OnClick="@(() => Navigation.NavigateTo("/system/common-codes"))"
+                               Class="rounded-lg">
+                        공통코드 관리하기
+                    </MudButton>
+                </div>
+            </MudCardContent>
+        </MudCard>
+
+        <!-- 기술 스택 스펙 카드 -->
+        <MudCard Elevation="2" Class="rounded-xl kms-card">
+            <MudCardContent>
+                <MudText Typo="Typo.subtitle2" Style="font-weight: 700;" Class="mb-2">기술 사양 (Rules.md 준수)</MudText>
+                <div class="d-flex flex-column gap-1" style="font-size: 12px; color: #64748b;">
+                    <div>• <strong>Frontend:</strong> Blazor WebAssembly (.NET 10)</div>
+                    <div>• <strong>UI Library:</strong> MudBlazor</div>
+                    <div>• <strong>Backend:</strong> ASP.NET Core 10 Web API</div>
+                    <div>• <strong>ORM:</strong> Entity Framework Core 10</div>
+                    <div>• <strong>Database:</strong> Oracle 21c XE (192.168.45.2)</div>
+                    <div>• <strong>Encoding:</strong> UTF-8 (한글 완성형 지원)</div>
+                </div>
+            </MudCardContent>
+        </MudCard>
+    </MudItem>
+</MudGrid>
+
+<style>
+    .kms-hero-banner {
+        background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2);
+    }
+    .kms-kpi-card {
+        border: 1px solid rgba(0, 0, 0, 0.06);
+        background: var(--mud-palette-surface);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .kms-kpi-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 16px -4px rgba(0, 0, 0, 0.1) !important;
+    }
+    .kms-kpi-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .kms-article-item {
+        border: 1px solid rgba(0, 0, 0, 0.05);
+        background: rgba(0, 0, 0, 0.01);
+        transition: background 0.15s ease;
+    }
+    .kms-article-item:hover {
+        background: rgba(37, 99, 235, 0.04);
+        border-color: rgba(37, 99, 235, 0.2);
+    }
+</style>
+
+@code {
+    private int _groupCount = 0;
+    private int _detailCount = 0;
+    private int _articleCount = 0;
+    private List<CodeGroupDto> _groups = new();
+    private List<KmsArticleDto> _articles = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var groupsRes = await ApiClient.GetCodeGroupsAsync(new CodeGroupQueryDto { PageSize = 10 });
+        if (groupsRes.Success && groupsRes.Data != null)
+        {
+            _groups = groupsRes.Data.Items;
+            _groupCount = groupsRes.Data.TotalCount;
+            _detailCount = _groups.Sum(g => g.DetailCount);
+        }
+
+        _articles = await ApiClient.GetArticlesAsync();
+        _articleCount = _articles.Count;
+    }
+}

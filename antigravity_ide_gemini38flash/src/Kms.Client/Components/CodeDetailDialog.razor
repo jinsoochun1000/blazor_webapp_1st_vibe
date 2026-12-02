@@ -1,0 +1,243 @@
+@inject ICommonCodeApiClient ApiClient
+@inject ISnackbar Snackbar
+
+<MudDialog>
+    <TitleContent>
+        <div class="d-flex align-center gap-2">
+            <MudIcon Icon="@(IsEdit ? Icons.Material.Filled.EditNote : Icons.Material.Filled.PostAdd)" Color="Color.Primary" />
+            <MudText Typo="Typo.h6" Style="font-weight: 700;">
+                @(IsEdit ? "상세 코드 수정" : "신규 상세 코드 등록")
+            </MudText>
+            <MudChip T="string" Color="Color.Default" Size="Size.Small" Variant="Variant.Outlined" Class="ml-2">
+                그룹: @GroupId
+            </MudChip>
+        </div>
+    </TitleContent>
+    <DialogContent>
+        <MudForm @ref="_form" @bind-IsValid="_isValid">
+            <MudGrid Spacing="2">
+                <MudItem xs="12" sm="6">
+                    <MudTextField T="string"
+                                  Label="상세 코드"
+                                  @bind-Value="Model.Code"
+                                  Required="true"
+                                  RequiredError="상세 코드는 필수입니다."
+                                  Disabled="IsEdit"
+                                  HelperText="@(IsEdit ? "코드는 수정할 수 없습니다." : "예: GUIDE, DEV, ACTIVE 등")"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense" />
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudTextField T="string"
+                                  Label="코드명"
+                                  @bind-Value="Model.CodeName"
+                                  Required="true"
+                                  RequiredError="코드명은 필수입니다."
+                                  HelperText="사용자에게 표시될 명칭"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense" />
+                </MudItem>
+                <MudItem xs="12">
+                    <MudTextField T="string"
+                                  Label="코드 참조값 (Code Value)"
+                                  @bind-Value="Model.CodeValue"
+                                  HelperText="부가 데이터값 또는 색상코드, 식별자 등 (예: #1E88E5, ROLE_ADMIN)"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense" />
+                </MudItem>
+                <MudItem xs="12" sm="4">
+                    <MudTextField T="string"
+                                  Label="추가 속성 1 (Attr1)"
+                                  @bind-Value="Model.Attr1"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense" />
+                </MudItem>
+                <MudItem xs="12" sm="4">
+                    <MudTextField T="string"
+                                  Label="추가 속성 2 (Attr2)"
+                                  @bind-Value="Model.Attr2"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense" />
+                </MudItem>
+                <MudItem xs="12" sm="4">
+                    <MudTextField T="string"
+                                  Label="추가 속성 3 (Attr3)"
+                                  @bind-Value="Model.Attr3"
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense" />
+                </MudItem>
+                <MudItem xs="12">
+                    <MudTextField T="string"
+                                  Label="코드 설명"
+                                  @bind-Value="Model.Description"
+                                  Lines="2"
+                                  HelperText="코드의 의미와 상세 적용 기준을 기재합니다."
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense" />
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudNumericField T="int"
+                                     Label="정렬 순서"
+                                     @bind-Value="Model.SortOrder"
+                                     Min="0"
+                                     Max="9999"
+                                     Variant="Variant.Outlined"
+                                     Margin="Margin.Dense" />
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudSelect T="string"
+                               Label="사용 여부"
+                               @bind-Value="Model.UseYn"
+                               Variant="Variant.Outlined"
+                               Margin="Margin.Dense">
+                        <MudSelectItem Value="@("Y")">
+                            <div class="d-flex align-center gap-1">
+                                <MudBadge Dot="true" Color="Color.Success" />
+                                <span>사용 (Y)</span>
+                            </div>
+                        </MudSelectItem>
+                        <MudSelectItem Value="@("N")">
+                            <div class="d-flex align-center gap-1">
+                                <MudBadge Dot="true" Color="Color.Error" />
+                                <span>미사용 (N)</span>
+                            </div>
+                        </MudSelectItem>
+                    </MudSelect>
+                </MudItem>
+            </MudGrid>
+        </MudForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" Variant="Variant.Text">취소</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Submit" Disabled="@_saving">
+            @if (_saving)
+            {
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+                <span>저장 중...</span>
+            }
+            else
+            {
+                <span>저장</span>
+            }
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    [Parameter]
+    public string GroupId { get; set; } = string.Empty;
+
+    [Parameter]
+    public bool IsEdit { get; set; }
+
+    [Parameter]
+    public CodeDetailDto? ExistingDetail { get; set; }
+
+    private MudForm _form = null!;
+    private bool _isValid;
+    private bool _saving;
+
+    public class DetailFormModel
+    {
+        public string Code { get; set; } = string.Empty;
+        public string CodeName { get; set; } = string.Empty;
+        public string? CodeValue { get; set; }
+        public string? Attr1 { get; set; }
+        public string? Attr2 { get; set; }
+        public string? Attr3 { get; set; }
+        public string? Description { get; set; }
+        public string UseYn { get; set; } = "Y";
+        public int SortOrder { get; set; } = 0;
+    }
+
+    private DetailFormModel Model { get; set; } = new();
+
+    protected override void OnInitialized()
+    {
+        if (IsEdit && ExistingDetail != null)
+        {
+            Model = new DetailFormModel
+            {
+                Code = ExistingDetail.Code,
+                CodeName = ExistingDetail.CodeName,
+                CodeValue = ExistingDetail.CodeValue,
+                Attr1 = ExistingDetail.Attr1,
+                Attr2 = ExistingDetail.Attr2,
+                Attr3 = ExistingDetail.Attr3,
+                Description = ExistingDetail.Description,
+                UseYn = ExistingDetail.UseYn,
+                SortOrder = ExistingDetail.SortOrder
+            };
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private async Task Submit()
+    {
+        await _form.ValidateAsync();
+        if (!_isValid) return;
+
+        _saving = true;
+        try
+        {
+            if (IsEdit)
+            {
+                var updateDto = new UpdateCodeDetailDto
+                {
+                    CodeName = Model.CodeName,
+                    CodeValue = Model.CodeValue,
+                    Attr1 = Model.Attr1,
+                    Attr2 = Model.Attr2,
+                    Attr3 = Model.Attr3,
+                    Description = Model.Description,
+                    UseYn = Model.UseYn,
+                    SortOrder = Model.SortOrder
+                };
+                var res = await ApiClient.UpdateCodeDetailAsync(GroupId, Model.Code, updateDto);
+                if (res.Success)
+                {
+                    Snackbar.Add(res.Message, Severity.Success);
+                    MudDialog.Close(DialogResult.Ok(res.Data));
+                }
+                else
+                {
+                    Snackbar.Add(res.Message, Severity.Error);
+                }
+            }
+            else
+            {
+                var createDto = new CreateCodeDetailDto
+                {
+                    GroupId = GroupId,
+                    Code = Model.Code.Trim(),
+                    CodeName = Model.CodeName.Trim(),
+                    CodeValue = Model.CodeValue,
+                    Attr1 = Model.Attr1,
+                    Attr2 = Model.Attr2,
+                    Attr3 = Model.Attr3,
+                    Description = Model.Description,
+                    UseYn = Model.UseYn,
+                    SortOrder = Model.SortOrder
+                };
+                var res = await ApiClient.CreateCodeDetailAsync(createDto);
+                if (res.Success)
+                {
+                    Snackbar.Add(res.Message, Severity.Success);
+                    MudDialog.Close(DialogResult.Ok(res.Data));
+                }
+                else
+                {
+                    Snackbar.Add(res.Message, Severity.Error);
+                }
+            }
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

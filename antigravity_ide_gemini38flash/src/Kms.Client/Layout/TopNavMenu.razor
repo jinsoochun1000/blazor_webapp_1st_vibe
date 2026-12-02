@@ -1,0 +1,173 @@
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<div class="d-flex align-center flex-grow-1 gap-2">
+    <!-- 1. 메인 대시보드 바로가기 -->
+    <MudButton Variant="Variant.Text"
+               Color="Color.Inherit"
+               StartIcon="@Icons.Material.Filled.Dashboard"
+               OnClick="@(() => Navigation.NavigateTo("/"))"
+               Class="text-capitalize px-3 rounded-lg kms-nav-btn">
+        대시보드
+    </MudButton>
+
+    <!-- 2. 지식관리 풀다운 메뉴 (Dropdown) -->
+    <MudMenu Color="Color.Inherit"
+             EndIcon="@Icons.Material.Filled.KeyboardArrowDown"
+             StartIcon="@Icons.Material.Filled.AutoStories"
+             Label="지식관리"
+             AnchorOrigin="Origin.BottomLeft"
+             TransformOrigin="Origin.TopLeft"
+             Dense="false"
+             Class="kms-nav-menu"
+             PopoverClass="kms-dropdown-popover">
+        <MudMenuItem Icon="@Icons.Material.Filled.Article"
+                     OnClick="@(() => Navigation.NavigateTo("/kms/articles"))">
+            <div class="d-flex flex-column">
+                <MudText Typo="Typo.body2" Style="font-weight: 600;">지식 목록 및 검색</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">전사 지식 아티클 열람 및 필터링</MudText>
+            </div>
+        </MudMenuItem>
+        <MudMenuItem Icon="@Icons.Material.Filled.Category"
+                     OnClick="@(() => Navigation.NavigateTo("/kms/articles?category=DEV"))">
+            <div class="d-flex flex-column">
+                <MudText Typo="Typo.body2" Style="font-weight: 600;">개발/기술 지식</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">.NET 10, Blazor, Oracle 기술 문서</MudText>
+            </div>
+        </MudMenuItem>
+        <MudDivider Class="my-1" />
+        <MudMenuItem Icon="@Icons.Material.Filled.PostAdd"
+                     OnClick="@ShowCreateKnowledgeAlert">
+            <div class="d-flex flex-column">
+                <MudText Typo="Typo.body2" Style="font-weight: 600;" Color="Color.Primary">+ 신규 지식 등록</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">새로운 노하우 및 솔루션 작성</MudText>
+            </div>
+        </MudMenuItem>
+    </MudMenu>
+
+    <!-- 3. 시스템 관리 풀다운 메뉴 (Dropdown) -->
+    <MudMenu Color="Color.Inherit"
+             EndIcon="@Icons.Material.Filled.KeyboardArrowDown"
+             StartIcon="@Icons.Material.Filled.AdminPanelSettings"
+             Label="시스템 관리"
+             AnchorOrigin="Origin.BottomLeft"
+             TransformOrigin="Origin.TopLeft"
+             Dense="false"
+             Class="kms-nav-menu"
+             PopoverClass="kms-dropdown-popover">
+        <MudMenuItem Icon="@Icons.Material.Filled.Code"
+                     OnClick="@(() => Navigation.NavigateTo("/system/common-codes"))"
+                     Style="background: rgba(37, 99, 235, 0.08);">
+            <div class="d-flex flex-column">
+                <div class="d-flex align-center gap-2">
+                    <MudText Typo="Typo.body2" Style="font-weight: 700; color: #2563eb;">공통코드 관리 (CRUD)</MudText>
+                    <MudChip T="string" Color="Color.Primary" Size="Size.Small" Variant="Variant.Filled" Style="height: 18px; font-size: 10px;">핵심</MudChip>
+                </div>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">코드 그룹 및 상세 코드 마스터-디테일 관리</MudText>
+            </div>
+        </MudMenuItem>
+        <MudDivider Class="my-1" />
+        <MudMenuItem Icon="@Icons.Material.Filled.PeopleAlt"
+                     OnClick="@(() => ShowDemoAlert("사용자 관리"))">
+            <div class="d-flex flex-column">
+                <MudText Typo="Typo.body2" Style="font-weight: 600;">사용자 관리</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">사원 계정 및 소속 부서 관리</MudText>
+            </div>
+        </MudMenuItem>
+        <MudMenuItem Icon="@Icons.Material.Filled.Security"
+                     OnClick="@(() => ShowDemoAlert("권한 관리"))">
+            <div class="d-flex flex-column">
+                <MudText Typo="Typo.body2" Style="font-weight: 600;">권한/역할 관리</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">메뉴별 접근 제어 정책</MudText>
+            </div>
+        </MudMenuItem>
+        <MudDivider Class="my-1" />
+        <MudMenuItem Icon="@Icons.Material.Filled.Storage"
+                     OnClick="@(() => Navigation.NavigateTo("/system/db-status"))">
+            <div class="d-flex flex-column">
+                <div class="d-flex align-center gap-1">
+                    <MudText Typo="Typo.body2" Style="font-weight: 600;">Oracle 21c XE 상태</MudText>
+                    <MudBadge Dot="true" Color="Color.Success" />
+                </div>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">192.168.45.2:1521/XEPDB1</MudText>
+            </div>
+        </MudMenuItem>
+    </MudMenu>
+
+    <!-- 4. 개발자 / API 문서 풀다운 메뉴 -->
+    <MudMenu Color="Color.Inherit"
+             EndIcon="@Icons.Material.Filled.KeyboardArrowDown"
+             StartIcon="@Icons.Material.Filled.Terminal"
+             Label="개발자 도구"
+             AnchorOrigin="Origin.BottomLeft"
+             TransformOrigin="Origin.TopLeft"
+             Dense="false"
+             Class="kms-nav-menu"
+             PopoverClass="kms-dropdown-popover">
+        <MudMenuItem Icon="@Icons.Material.Filled.Api"
+                     Target="_blank"
+                     Href="/scalar/v1">
+            <div class="d-flex flex-column">
+                <div class="d-flex align-center gap-1">
+                    <MudText Typo="Typo.body2" Style="font-weight: 600;">Scalar OpenAPI 명세서</MudText>
+                    <MudIcon Icon="@Icons.Material.Filled.OpenInNew" Size="Size.Small" Color="Color.Secondary" />
+                </div>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">인터랙티브 REST API 레퍼런스</MudText>
+            </div>
+        </MudMenuItem>
+        <MudMenuItem Icon="@Icons.Material.Filled.HealthAndSafety"
+                     Target="_blank"
+                     Href="/api/health">
+            <div class="d-flex flex-column">
+                <MudText Typo="Typo.body2" Style="font-weight: 600;">백엔드 HealthCheck</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Oracle 및 API 실시간 가동 상태</MudText>
+            </div>
+        </MudMenuItem>
+    </MudMenu>
+</div>
+
+<style>
+    .kms-nav-btn {
+        font-weight: 600 !important;
+        font-size: 0.92rem !important;
+        transition: all 0.2s ease-in-out;
+        opacity: 0.9;
+    }
+    .kms-nav-btn:hover {
+        opacity: 1;
+        background: rgba(255, 255, 255, 0.12) !important;
+    }
+    .kms-nav-menu .mud-button-root {
+        font-weight: 600 !important;
+        font-size: 0.92rem !important;
+        padding-left: 12px !important;
+        padding-right: 12px !important;
+        border-radius: 8px !important;
+        transition: all 0.2s ease-in-out;
+        opacity: 0.9;
+    }
+    .kms-nav-menu .mud-button-root:hover {
+        opacity: 1;
+        background: rgba(255, 255, 255, 0.12) !important;
+    }
+    .kms-dropdown-popover {
+        border-radius: 12px !important;
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
+        border: 1px solid rgba(0, 0, 0, 0.08) !important;
+        min-width: 250px !important;
+        padding: 4px !important;
+    }
+</style>
+
+@code {
+    private void ShowDemoAlert(string menuName)
+    {
+        Snackbar.Add($"'{menuName}' 메뉴는 추후 확장 기능 영역입니다.", Severity.Info);
+    }
+
+    private void ShowCreateKnowledgeAlert()
+    {
+        Snackbar.Add("지식 아티클 등록 모달이 곧 연동됩니다. (지식 목록 화면에서 열람 가능)", Severity.Normal);
+        Navigation.NavigateTo("/kms/articles");
+    }
+}

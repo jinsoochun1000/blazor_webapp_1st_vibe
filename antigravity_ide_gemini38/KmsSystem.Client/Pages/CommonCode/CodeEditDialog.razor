@@ -1,0 +1,177 @@
+@inject ISnackbar Snackbar
+@inject ICommonCodeClientService CodeService
+
+<MudDialog>
+    <TitleContent>
+        <div class="d-flex align-center">
+            <MudIcon Icon="@(IsEdit ? Icons.Material.Filled.EditNote : Icons.Material.Filled.PostAdd)" Class="me-2" Color="Color.Secondary" />
+            <MudText Typo="Typo.h6">@(IsEdit ? "공통 상세 코드 수정" : "공통 상세 코드 신규 등록")</MudText>
+        </div>
+    </TitleContent>
+    <DialogContent>
+        <EditForm Model="@Model" OnValidSubmit="Save">
+            <DataAnnotationsValidator />
+            <MudGrid Spacing="2">
+                <MudItem xs="6">
+                    <MudTextField Value="@GroupName"
+                                  Label="상위 그룹 코드"
+                                  Variant="Variant.Outlined"
+                                  Disabled="true" />
+                </MudItem>
+
+                <MudItem xs="6">
+                    <MudTextField @bind-Value="Model.CdId"
+                                  Label="상세 코드 ID"
+                                  Variant="Variant.Outlined"
+                                  Disabled="@IsEdit"
+                                  Required="true"
+                                  RequiredError="상세 코드는 필수입니다."
+                                  HelperText="예: ROLE_ADMIN, ST_PUBLISHED"
+                                  For="@(() => Model.CdId)" />
+                </MudItem>
+
+                <MudItem xs="6">
+                    <MudTextField @bind-Value="Model.CdNm"
+                                  Label="상세 코드명 (한글)"
+                                  Variant="Variant.Outlined"
+                                  Required="true"
+                                  RequiredError="코드명은 필수입니다."
+                                  HelperText="예: 시스템 관리자, 게시완료"
+                                  For="@(() => Model.CdNm)" />
+                </MudItem>
+
+                <MudItem xs="6">
+                    <MudTextField @bind-Value="Model.CdEngNm"
+                                  Label="상세 코드 영문명"
+                                  Variant="Variant.Outlined"
+                                  HelperText="예: System Admin, Published"
+                                  For="@(() => Model.CdEngNm)" />
+                </MudItem>
+
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="Model.CdDesc"
+                                  Label="코드 상세 설명"
+                                  Variant="Variant.Outlined"
+                                  Lines="2"
+                                  For="@(() => Model.CdDesc)" />
+                </MudItem>
+
+                <MudItem xs="4">
+                    <MudTextField @bind-Value="Model.Attr1"
+                                  Label="추가 속성 1 (색상/아이콘)"
+                                  Variant="Variant.Outlined"
+                                  HelperText="예: #4CAF50, info" />
+                </MudItem>
+
+                <MudItem xs="4">
+                    <MudTextField @bind-Value="Model.Attr2"
+                                  Label="추가 속성 2"
+                                  Variant="Variant.Outlined" />
+                </MudItem>
+
+                <MudItem xs="4">
+                    <MudTextField @bind-Value="Model.Attr3"
+                                  Label="추가 속성 3"
+                                  Variant="Variant.Outlined" />
+                </MudItem>
+
+                <MudItem xs="6">
+                    <MudNumericField @bind-Value="Model.DispOrd"
+                                     Label="정렬 순서"
+                                     Variant="Variant.Outlined"
+                                     Min="0" Max="9999" />
+                </MudItem>
+
+                <MudItem xs="6">
+                    <MudSelect @bind-Value="Model.UseYn"
+                               Label="사용 여부"
+                               Variant="Variant.Outlined"
+                               AnchorOrigin="Origin.BottomCenter">
+                        <MudSelectItem Value="@("Y")">사용 (Y)</MudSelectItem>
+                        <MudSelectItem Value="@("N")">미사용 (N)</MudSelectItem>
+                    </MudSelect>
+                </MudItem>
+            </MudGrid>
+        </EditForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" Variant="Variant.Text">취소</MudButton>
+        <MudButton OnClick="Save" Color="Color.Secondary" Variant="Variant.Filled" Disabled="@_saving">
+            @if (_saving)
+            {
+                <MudProgressCircular Class="ms-n1 me-2" Size="Size.Small" Indeterminate="true" />
+                <span>저장 중...</span>
+            }
+            else
+            {
+                <span>저장</span>
+            }
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    public IMudDialogInstance MudDialog { get; set; } = null!;
+
+    [Parameter]
+    public bool IsEdit { get; set; }
+
+    [Parameter]
+    public string GroupName { get; set; } = string.Empty;
+
+    [Parameter]
+    public CommonCodeSaveDto Model { get; set; } = new();
+
+    private bool _saving = false;
+
+    private async Task Save()
+    {
+        if (string.IsNullOrWhiteSpace(Model.CdId) || string.IsNullOrWhiteSpace(Model.CdNm))
+        {
+            Snackbar.Add("상세 코드와 코드명을 올바르게 입력해 주세요.", Severity.Warning);
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            if (IsEdit)
+            {
+                var res = await CodeService.UpdateCodeAsync(Model.GrpCd, Model.CdId, Model);
+                if (res.Success)
+                {
+                    Snackbar.Add(res.Message, Severity.Success);
+                    MudDialog.Close(DialogResult.Ok(res.Data));
+                }
+                else
+                {
+                    Snackbar.Add(res.Message, Severity.Error);
+                }
+            }
+            else
+            {
+                var res = await CodeService.CreateCodeAsync(Model);
+                if (res.Success)
+                {
+                    Snackbar.Add(res.Message, Severity.Success);
+                    MudDialog.Close(DialogResult.Ok(res.Data));
+                }
+                else
+                {
+                    Snackbar.Add(res.Message, Severity.Error);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"처리 중 오류 발생: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+}

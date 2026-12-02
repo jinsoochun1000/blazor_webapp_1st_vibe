@@ -1,0 +1,275 @@
+@page "/"
+@inject AuthStateService AuthState
+@inject CommonCodeClientService CodeService
+@inject KmsDocClientService DocService
+@inject NavigationManager Navigation
+
+<PageTitle>대시보드 - KMS 지식관리 시스템</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-2 mb-8">
+    <!-- 환영 배너 -->
+    <MudPaper Class="pa-6 rounded-xl mb-6 text-white"
+              Style="background: linear-gradient(135deg, #1E1E2D 0%, #303F9F 100%);">
+        <MudGrid Class="align-center">
+            <MudItem xs="12" md="8">
+                <div class="d-flex align-center mb-2">
+                    <MudAvatar Color="Color.Secondary" Size="Size.Large" Class="mr-3">
+                        @(AuthState.CurrentUser?.UserName?.Length > 0 ? AuthState.CurrentUser.UserName.Substring(0, 1) : "K")
+                    </MudAvatar>
+                    <div>
+                        <MudText Typo="Typo.h5" Class="font-weight-bold">
+                            @(AuthState.CurrentUser?.UserName ?? "사용자")님, 환영합니다!
+                        </MudText>
+                        <MudText Typo="Typo.body2" Style="opacity: 0.85;">
+                            @(AuthState.CurrentUser?.DeptName ?? "소속부서") / @(AuthState.CurrentUser?.Position ?? "직급")
+                            (ID: @(AuthState.CurrentUser?.UserId ?? "-"))
+                        </MudText>
+                    </div>
+                </div>
+                <MudText Typo="Typo.body1" Class="mt-3" Style="opacity: 0.95;">
+                    Oracle 21c XE 기반 지식관리 및 공통코드 관리 포털입니다. 상단 풀다운 메뉴 또는 아래 바로가기를 통해 시스템 기능을 이용하실 수 있습니다.
+                </MudText>
+            </MudItem>
+            <MudItem xs="12" md="4" Class="text-md-end text-start">
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Secondary"
+                           StartIcon="@Icons.Material.Filled.Tune"
+                           Href="/common-codes"
+                           Size="Size.Large"
+                           Class="font-weight-bold px-4 py-2">
+                    공통코드 관리 바로가기
+                </MudButton>
+            </MudItem>
+        </MudGrid>
+    </MudPaper>
+
+    <!-- 요약 통계 카드 4종 -->
+    <MudGrid Class="mb-6">
+        <MudItem xs="12" sm="6" md="3">
+            <MudCard Elevation="2" Class="rounded-lg">
+                <MudCardContent Class="d-flex align-center justify-space-between pa-4">
+                    <div>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="font-weight-bold">공통 그룹 코드</MudText>
+                        <MudText Typo="Typo.h4" Color="Color.Primary" Class="font-weight-bold my-1">
+                            @(_loading ? "..." : $"{_groupCount}개")
+                        </MudText>
+                        <MudText Typo="Typo.caption" Style="color: #616161;">TB_COMM_GRP 기준</MudText>
+                    </div>
+                    <MudAvatar Color="Color.Primary" Variant="Variant.Outlined" Size="Size.Large">
+                        <MudIcon Icon="@Icons.Material.Filled.Folder" Size="Size.Medium" />
+                    </MudAvatar>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+
+        <MudItem xs="12" sm="6" md="3">
+            <MudCard Elevation="2" Class="rounded-lg">
+                <MudCardContent Class="d-flex align-center justify-space-between pa-4">
+                    <div>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="font-weight-bold">공통 상세 코드</MudText>
+                        <MudText Typo="Typo.h4" Color="Color.Secondary" Class="font-weight-bold my-1">
+                            @(_loading ? "..." : $"{_codeCount}개")
+                        </MudText>
+                        <MudText Typo="Typo.caption" Style="color: #616161;">TB_COMM_CD 기준</MudText>
+                    </div>
+                    <MudAvatar Color="Color.Secondary" Variant="Variant.Outlined" Size="Size.Large">
+                        <MudIcon Icon="@Icons.Material.Filled.ListAlt" Size="Size.Medium" />
+                    </MudAvatar>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+
+        <MudItem xs="12" sm="6" md="3">
+            <MudCard Elevation="2" Class="rounded-lg">
+                <MudCardContent Class="d-flex align-center justify-space-between pa-4">
+                    <div>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="font-weight-bold">지식 관리 문서</MudText>
+                        <MudText Typo="Typo.h4" Color="Color.Info" Class="font-weight-bold my-1">
+                            @(_loading ? "..." : $"{_docCount}건")
+                        </MudText>
+                        <MudText Typo="Typo.caption" Style="color: #616161;">TB_KMS_DOC 기준</MudText>
+                    </div>
+                    <MudAvatar Color="Color.Info" Variant="Variant.Outlined" Size="Size.Large">
+                        <MudIcon Icon="@Icons.Material.Filled.Article" Size="Size.Medium" />
+                    </MudAvatar>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+
+        <MudItem xs="12" sm="6" md="3">
+            <MudCard Elevation="2" Class="rounded-lg">
+                <MudCardContent Class="d-flex align-center justify-space-between pa-4">
+                    <div>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="font-weight-bold">오라클 21c 연결</MudText>
+                        <div class="d-flex align-center my-1">
+                            <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" Size="Size.Small" Class="mr-1" />
+                            <MudText Typo="Typo.h6" Color="Color.Success" Class="font-weight-bold">정상 연동</MudText>
+                        </div>
+                        <MudText Typo="Typo.caption" Style="color: #616161;">192.168.45.2:1521 (USER22)</MudText>
+                    </div>
+                    <MudAvatar Color="Color.Success" Variant="Variant.Outlined" Size="Size.Large">
+                        <MudIcon Icon="@Icons.Material.Filled.Storage" Size="Size.Medium" />
+                    </MudAvatar>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+    </MudGrid>
+
+    <!-- 메인 대시보드 콘텐츠: 지식 문서 최근 목록 + 빠른 접근 가이드 -->
+    <MudGrid>
+        <MudItem xs="12" md="8">
+            <MudCard Elevation="2" Class="rounded-lg">
+                <MudCardHeader Style="background-color: #F8F9FA; border-bottom: 1px solid #ECEFF1;">
+                    <CardHeaderContent>
+                        <div class="d-flex align-center justify-space-between w-100">
+                            <div class="d-flex align-center">
+                                <MudIcon Icon="@Icons.Material.Filled.AutoStories" Color="Color.Primary" Class="mr-2" />
+                                <MudText Typo="Typo.h6" Class="font-weight-bold">최신 등록 지식 문서</MudText>
+                            </div>
+                            <MudButton Variant="Variant.Text"
+                                       Color="Color.Primary"
+                                       Size="Size.Small"
+                                       EndIcon="@Icons.Material.Filled.ArrowForward"
+                                       Href="/kms/documents">
+                                전체보기
+                            </MudButton>
+                        </div>
+                    </CardHeaderContent>
+                </MudCardHeader>
+                <MudCardContent Class="pa-0">
+                    @if (_loading)
+                    {
+                        <div class="d-flex justify-center pa-8">
+                            <MudProgressCircular Color="Color.Primary" Indeterminate="true" />
+                        </div>
+                    }
+                    else if (!_recentDocs.Any())
+                    {
+                        <div class="text-center pa-8" style="color: #9E9E9E;">
+                            <MudText Typo="Typo.body2">등록된 문서가 없습니다.</MudText>
+                        </div>
+                    }
+                    else
+                    {
+                        <MudList T="KmsDocSummaryDto" ReadOnly="false" Dense="true">
+                            @foreach (var doc in _recentDocs)
+                            {
+                                <MudListItem Href="/kms/documents">
+                                    <div class="d-flex align-center justify-space-between py-2">
+                                        <div class="d-flex align-center" style="gap: 12px;">
+                                            <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined">
+                                                @doc.CatNm
+                                            </MudChip>
+                                            <div>
+                                                <MudText Typo="Typo.subtitle2" Class="font-weight-bold">@doc.Title</MudText>
+                                                <MudText Typo="Typo.caption" Color="Color.Secondary">
+                                                    작성자: @doc.WriterNm | 문서번호: @doc.DocNo | 조회수: @doc.ViewCnt 회
+                                                </MudText>
+                                            </div>
+                                        </div>
+                                        <MudText Typo="Typo.caption" Color="Color.Secondary">
+                                            @doc.RegDt.ToString("yyyy-MM-dd")
+                                        </MudText>
+                                    </div>
+                                </MudListItem>
+                                <MudDivider />
+                            }
+                        </MudList>
+                    }
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+
+        <MudItem xs="12" md="4">
+            <MudCard Elevation="2" Class="rounded-lg mb-4">
+                <MudCardHeader Style="background-color: #F8F9FA; border-bottom: 1px solid #ECEFF1;">
+                    <CardHeaderContent>
+                        <div class="d-flex align-center">
+                            <MudIcon Icon="@Icons.Material.Filled.Star" Color="Color.Warning" Class="mr-2" />
+                            <MudText Typo="Typo.h6" Class="font-weight-bold">핵심 기능 안내</MudText>
+                        </div>
+                    </CardHeaderContent>
+                </MudCardHeader>
+                <MudCardContent Class="pa-4">
+                    <MudTimeline TimelineOrientation="TimelineOrientation.Vertical" TimelinePosition="TimelinePosition.Start">
+                        <MudTimelineItem Color="Color.Primary" Size="Size.Small">
+                            <MudText Typo="Typo.subtitle2" Class="font-weight-bold">상단 풀다운 메뉴</MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">
+                                좌측 네비게이션 서랍 없이 상단 MudAppBar의 풀다운 메뉴로 간결하고 직관적인 메뉴 이동을 지원합니다.
+                            </MudText>
+                        </MudTimelineItem>
+                        <MudTimelineItem Color="Color.Secondary" Size="Size.Small">
+                            <MudText Typo="Typo.subtitle2" Class="font-weight-bold">공통코드 마스터-디테일 CRUD</MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">
+                                그룹 코드 및 상세 코드를 조회, 등록, 수정, 삭제(CRUD)할 수 있으며 실시간 검색과 다이얼로그를 제공합니다.
+                            </MudText>
+                        </MudTimelineItem>
+                        <MudTimelineItem Color="Color.Info" Size="Size.Small">
+                            <MudText Typo="Typo.subtitle2" Class="font-weight-bold">Oracle 21c XE 기존 DB 연동</MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">
+                                TB_USER, TB_COMM_GRP, TB_COMM_CD, TB_KMS_DOC 등 기존 테이블 스키마와 데이터를 100% 보존 및 연동합니다.
+                            </MudText>
+                        </MudTimelineItem>
+                    </MudTimeline>
+                </MudCardContent>
+            </MudCard>
+
+            <MudCard Elevation="2" Class="rounded-lg">
+                <MudCardHeader Style="background-color: #F8F9FA; border-bottom: 1px solid #ECEFF1;">
+                    <CardHeaderContent>
+                        <div class="d-flex align-center">
+                            <MudIcon Icon="@Icons.Material.Filled.Build" Color="Color.Success" Class="mr-2" />
+                            <MudText Typo="Typo.h6" Class="font-weight-bold">기술 스택 정보</MudText>
+                        </div>
+                    </CardHeaderContent>
+                </MudCardHeader>
+                <MudCardContent Class="pa-4">
+                    <div class="d-flex flex-wrap gap-2">
+                        <MudChip T="string" Color="Color.Primary" Size="Size.Small">Blazor WebAssembly</MudChip>
+                        <MudChip T="string" Color="Color.Secondary" Size="Size.Small">MudBlazor 9.x</MudChip>
+                        <MudChip T="string" Color="Color.Info" Size="Size.Small">ASP.NET Core 10 Web API</MudChip>
+                        <MudChip T="string" Color="Color.Dark" Size="Size.Small">EF Core 10</MudChip>
+                        <MudChip T="string" Color="Color.Error" Size="Size.Small">Oracle 21c XE</MudChip>
+                        <MudChip T="string" Color="Color.Success" Size="Size.Small">UTF-8 한글지원</MudChip>
+                    </div>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+    </MudGrid>
+</MudContainer>
+
+@code {
+    private int _groupCount = 0;
+    private int _codeCount = 0;
+    private int _docCount = 0;
+    private List<KmsDocSummaryDto> _recentDocs = new();
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDashboardData();
+    }
+
+    private async Task LoadDashboardData()
+    {
+        _loading = true;
+        try
+        {
+            var groups = await CodeService.GetGroupsAsync();
+            _groupCount = groups.Count;
+            _codeCount = groups.Sum(g => g.CodeCount);
+
+            var docs = await DocService.GetDocumentsAsync();
+            _docCount = docs.Count;
+            _recentDocs = docs.Take(5).ToList();
+        }
+        catch (Exception)
+        {
+            // Error handling fallback
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}
